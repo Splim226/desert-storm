@@ -1,8 +1,8 @@
 'use strict';
-/* Піхота. У кожної команди два відділення по 6 солдатів: 0 — два легкі гранатомети, 1 — один важкий тандемний; решта з автоматами.
+/* Піхота. У кожної команди три відділення по 6 солдатів: 0 і 2 — по два легкі гранатомети, 1 — один важкий тандемний; решта з автоматами.
    Бій рахує командир гри, гості отримують короткий рядок стану (pack / apply). */
 {
-const HP = 10, N = 6, LOAD = 5.5, BASE_R = 62, FIELD_R = 32, RISE = 60, RUN = 4.7;
+const HP = 10, N = 6, LOAD = 5.5, BASE_R = 62, FIELD_R = 32, RISE = 60, RUN = 4.7, SQ = 3;
 /* hit — шкода за пробиття, sure — дальність упевненої стрільби, far — гранична, luck — шанс влучити між sure і far */
 const W = (id, name, pen, hit, o) => ({ id, name, type: 'ATGM', grp: 'rpg', v: 230, pen, dmg: hit[1], hit, splash: 3, drag: 0, rkt: 330, ...o });
 const LIGHT = { sure: 200, far: 250, luck: .3, near: .85, edge: .65, load: 12, n: 4 }, HARD = { sure: 150, far: 150, luck: 0, near: .9, edge: .7, load: 16, n: 4 };
@@ -28,21 +28,22 @@ class Man {
 
 /* ---------- відділення ---------- */
 class Squad {
-  constructor(g, i) { this.g = g; this.i = i; this.team = i >> 1; this.heavy = i % 2 === 1; this.sc = { name: 'Піхота', team: this.team, k: 0, d: 0, cap: 0, dmg: 0 }; this.st = 'base'; this.men = [...Array(N).keys()].map(k => new Man(this, k)); this.t = 0; this.v = null; this.p = null; this.path = null; this.keep = false; this.fill = 0; this.dir = -1; this.dt2 = 0; }
+  constructor(g, i) { this.g = g; this.i = i; this.k = i % SQ; this.team = i / SQ | 0; this.heavy = this.k === 1; this.sc = { name: 'Піхота', team: this.team, k: 0, d: 0, cap: 0, dmg: 0 }; this.st = 'base'; this.men = [...Array(N).keys()].map(k => new Man(this, k)); this.t = 0; this.v = null; this.p = null; this.path = null; this.keep = false; this.fill = 0; this.dir = -1; this.dt2 = 0; }
   get arm() { return ARM[this.team][this.heavy ? 1 : 0].w.name; }
   live() { return this.men.filter(m => m.alive); }
   center(o = V3()) { o.set(0, 0, 0); const L = this.live(); for (const m of L) o.add(m.pos); return L.length ? o.multiplyScalar(1 / L.length) : o; }
-  home() { const g = this.g, s = g.sideOf(this.team), b = g.w.bases[s], k = s ? -1 : 1, x = b.x + (this.heavy ? 34 : -34), z = b.z - k * 6; return { x, z, yaw: s ? 0 : Math.PI, k }; }
+  home() { const g = this.g, s = g.sideOf(this.team), b = g.w.bases[s], k = s ? -1 : 1, x = b.x + (this.heavy ? 34 : -34), z = b.z + k * (this.k === 2 ? 10 : -6); return { x, z, yaw: s ? 0 : Math.PI, k }; }
   atHome(i) { const h = this.home(), w = this.g.w, x = h.x + (i % 3 - 1) * 1.9, z = h.z + (i / 3 | 0) * 2.2 * h.k, o = {}; return w.push(x, z, .5, o) ? [x + o.x, z + o.z, h.yaw] : [x, z, h.yaw]; }
   muster() { this.st = 'base'; this.t = 0; this.v = this.lv = null; this.p = this.path = null; this.keep = false; this.men.forEach((m, i) => { m.reset(...this.atHome(i)); }); }
 }
 
 class Infantry {
   constructor(g) { this.g = g; this.sq = []; this.men = []; this.R = []; this.rid = 0; this.cov = new Map(); this.make(); }
-  init() { this.cov.clear(); this.R = []; this.sq = [0, 1, 2, 3].map(i => new Squad(this.g, i)); this.men = this.sq.flatMap(s => s.men); for (const s of this.sq) s.muster(); }
+  init() { this.cov.clear(); this.R = []; this.sq = [...Array(SQ * 2).keys()].map(i => new Squad(this.g, i)); this.men = this.sq.flatMap(s => s.men); for (const s of this.sq) s.muster(); }
   clear() { this.sq = []; this.men = []; this.R = []; for (const m of this.im) m.count = 0; }
   carrier(v) { return CARRY.includes(v.s.id); }
   aboard(v) { return this.sq.find(s => s.st === 'ride' && s.v === v) || null; }
+  /* хто вже сидить у машині: зброя кожного, для вигляду салону */ load(v) { const s = this.aboard(v) || v.ls; return s ? s.men.filter(m => m.alive && m.in).map(m => m.arm ? s.heavy ? 'H' : 'L' : 'R') : []; }
   count(t) { return this.men.filter(m => m.alive && m.team === t).length; }
   /* найближче своє відділення, яке ця машина може забрати */
   pick(v) { let b = null, bd = 1e9; for (const s of this.sq) { if (s.team !== v.team || s.st === 'ride' || s.st === 'gone' || s.lv && s.lv !== v && s.lv.alive) continue; const L = s.live(); if (!L.length) continue; const d = Math.min(...L.map(m => near(m.pos, v.pos))); if (d < (s.st === 'base' ? BASE_R : FIELD_R) && d < bd) { bd = d; b = s; } } return b; }
@@ -187,7 +188,7 @@ class Infantry {
     const rpg7 = tube(1, (b, x, y) => { b.to('x', 0x4a4d42); b.cyl(.022, .022, .95, 'z', { x, y, z: .1, seg: 10 }); b.to('x', 0x7a4a28); b.cyl(.04, .04, .3, 'z', { x, y, z: .06, seg: 12 }); b.to('x', BK); b.lathe([[.024, 0], [.06, -.12]], 12, 'z', { x, y, z: -.36 }); b.box(.03, .12, .04, { x, y: y - .08, z: .28 }); b.box(.03, .07, .09, { x: x + .05, y: y + .05, z: .3 }); b.to('x', 0x5d6440); b.lathe([[.018, 0], [.02, .08], [.045, .16], [.046, .24], [.02, .4], [.008, .47], [0, .48]], 12, 'z', { x, y, z: .56 }); });
     const rpg29 = tube(1, (b, x, y) => { b.to('x', 0x4d5540); b.cyl(.058, .058, 1.5, 'z', { x, y, z: .0, seg: 14 }); b.to('x', BK); b.cyl(.064, .064, .06, 'z', { x, y, z: .74, seg: 14 }); b.cyl(.064, .064, .05, 'z', { x, y, z: -.04, seg: 14 }); b.cyl(.066, .066, .07, 'z', { x, y, z: -.74, seg: 14 }); b.box(.05, .1, .14, { x: x + .085, y: y + .05, z: .3, ch: .01 }); b.box(.03, .14, .04, { x, y: y - .12, z: .28 }); b.box(.09, .05, .12, { x, y: y - .065, z: 0, ch: .02 }); });
     const add = (g, n) => { const m = new THREE.InstancedMesh(g, M, n); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.layers.enable(1); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.g.scene.add(m); return m; };
-    this.g3 = [0, 1].map(t => ({ torso: add(torso(t), 12), head: add(head(t), 12), thigh: add(thigh(t), 24), shin: add(shin(t), 24), gun: [add(rifle(t), 12), add(t ? rpg7 : at4, 4), add(t ? rpg29 : cg, 4)] })); this.im = this.g3.flatMap(q => [q.torso, q.head, q.thigh, q.shin, ...q.gun]);
+    const M1 = SQ * N; this.g3 = [0, 1].map(t => ({ torso: add(torso(t), M1), head: add(head(t), M1), thigh: add(thigh(t), M1 * 2), shin: add(shin(t), M1 * 2), gun: [add(rifle(t), M1), add(t ? rpg7 : at4, 4), add(t ? rpg29 : cg, 4)] })); this.im = this.g3.flatMap(q => [q.torso, q.head, q.thigh, q.shin, ...q.gun]);
   }
   draw(a, dt) {
     for (const m of this.im) m.count = 0; if (!this.men.length) return; const g = this.g, X = V3(1, 0, 0), A = new THREE.Matrix4(), H = new THREE.Matrix4(), T = new THREE.Matrix4(), R = new THREE.Matrix4(), Q = new THREE.Matrix4(), k = 1 - Math.exp(-11 * Math.min(dt, .1)), put = (im, mt) => im.setMatrixAt(im.count++, mt), tr = (x, y, z) => T.makeTranslation(x, y, z), c = g.camPos;
