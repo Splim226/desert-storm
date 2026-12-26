@@ -1,5 +1,5 @@
 'use strict';
-/* Увесь звук синтезується через Web Audio: жодних зовнішніх файлів */
+/* Основа звуку: канали, вітер, прості синтезовані звуки. Записані звуки бою — sounds.js, голоси екіпажу — crew.js */
 {
 class Audio {
   constructor() { this.vol = .7; this.voice = true; this.ear = V3(); this.right = V3(1, 0, 0); this.nmg = 0; }
@@ -27,7 +27,7 @@ class Audio {
   ric(p, k) { const h = this.c && this.ch(p, 40, .65 * k + .05); if (!h) return; this.tone(h, 'sine', 2600, 780, .55, .42); this.tone(h, 'triangle', 1900, 600, .5, .25, .02); this.noise(h, this.white, .05, .8, 'highpass', 2600, 1500); }
   breech(k) { const h = this.c && this.ch(null, 1, .3); if (!h) return; this.tone(h, 'square', 210, 110, .07, .4); this.noise(h, this.white, .07, .6, 'bandpass', 1500, 700); this.tone(h, 'triangle', k === 'main' ? 420 : 700, 300, .16, .5, .1); this.noise(h, this.white, .05, .5, 'bandpass', 2600, 1600, 1, .1); }
   ui(k = 1) { const h = this.c && this.ch(null, 1, .12); if (h) this.tone(h, 'triangle', 620 * k, 420 * k, .07, .6); }
-  radio(text) { if (!this.c) return; const h = this.ch(null, 1, .22); if (h) { this.tone(h, 'sine', 1240, 1240, .06, .35); this.noise(h, this.white, .5, .3, 'bandpass', 1900, 1700, 1.6, .06); /* «голос» крізь завади */ let t = .1; for (let i = 0; i < 9; i++) { const d = rnd(.05, .13), f = rnd(140, 230); this.tone(h, 'sawtooth', f, f * rnd(.8, 1.2), d, .09, t); this.noise(h, this.white, d, .16, 'bandpass', rnd(700, 2200), rnd(700, 2200), 4, t); t += d + rnd(.01, .05); } this.noise(h, this.white, .09, .4, 'bandpass', 2400, 1200, 1, t + .04); } if (this.voice) try { const S = window.speechSynthesis; if (!S || S.speaking) return; const v = S.getVoices().find(v => /^uk/i.test(v.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 1.15; u.pitch = .7; u.volume = Math.min(1, this.vol * .8); S.speak(u); } catch (e) { } }
+  radio(text) { if (!this.c) return; const h = this.ch(null, 1, .22); if (h) { this.tone(h, 'sine', 1240, 1240, .06, .35); this.noise(h, this.white, .5, .3, 'bandpass', 1900, 1700, 1.6, .06); /* «голос» крізь завади */ let t = .1; for (let i = 0; i < 9; i++) { const d = rnd(.05, .13), f = rnd(140, 230); this.tone(h, 'sawtooth', f, f * rnd(.8, 1.2), d, .09, t); this.noise(h, this.white, d, .16, 'bandpass', rnd(700, 2200), rnd(700, 2200), 4, t); t += d + rnd(.01, .05); } this.noise(h, this.white, .09, .4, 'bandpass', 2400, 1200, 1, t + .04); } if (this.rv && !(this.crew && this.crew.busy)) try { const S = window.speechSynthesis; if (!S || S.speaking) return; const v = S.getVoices().find(v => /^uk/i.test(v.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 1.15; u.pitch = .7; u.volume = Math.min(1, this.vol * .8); S.speak(u); } catch (e) { } }
 }
 G.Audio = Audio;
 }
