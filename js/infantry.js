@@ -39,9 +39,9 @@ class Squad {
 
 class Infantry {
   constructor(g) { this.g = g; this.sq = []; this.men = []; this.R = []; this.rid = 0; this.cov = new Map(); this.make(); }
-  init() { this.cov.clear(); this.R = []; this.sq = [...Array(SQ * 2).keys()].map(i => new Squad(this.g, i)); this.men = this.sq.flatMap(s => s.men); for (const s of this.sq) s.muster(); }
+  init() { this.cov.clear(); this.R = []; if (this.g.rule & 2) { this.sq = []; this.men = []; return; } this.sq = [...Array(SQ * 2).keys()].map(i => new Squad(this.g, i)); this.men = this.sq.flatMap(s => s.men); for (const s of this.sq) s.muster(); }
   clear() { this.sq = []; this.men = []; this.R = []; for (const m of this.im) m.count = 0; }
-  carrier(v) { return CARRY.includes(v.s.id); }
+  carrier(v) { return this.sq.length > 0 && CARRY.includes(v.s.id); }
   aboard(v) { return this.sq.find(s => s.st === 'ride' && s.v === v) || null; }
   /* хто вже сидить у машині: зброя кожного, для вигляду салону */ load(v) { const s = this.aboard(v) || v.ls; return s ? s.men.filter(m => m.alive && m.in).map(m => m.arm ? s.heavy ? 'H' : 'L' : 'R') : []; }
   count(t) { return this.men.filter(m => m.alive && m.team === t).length; }
