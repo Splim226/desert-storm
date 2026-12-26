@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Desert Storm: Armored Warfare</title>
+<meta name="claude:search" content="Браузерна 3D-гра про танкові бої в пустелі 1991 року. Гравець обирає сторону й одну із семи бойових машин, керує нею від третьої особи або зсередини, захоплює три точки та б'ється з ботами. Пісочна палітра, військовий HUD, мінікарта. Tank battle game, tank simulator, attack and defend, Three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Sofia+Sans+Condensed:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="css/game.css"></head><body>
+<canvas id="gl"></canvas><canvas id="ov"></canvas>
+
+<div id="hud" class="hide">
+  <div id="top"><div class="side" id="sA"><b></b><span></span></div><div id="pts"></div><div class="side" id="sB"><b></b><span></span></div></div>
+  <div id="task"><b id="tk"></b><span id="tk2"></span></div>
+  <div id="feed"></div><div id="radio"></div><div id="note"></div><div id="hit"></div>
+  <div id="prompt"><span></span><i><u></u></i></div>
+  <div id="veh"><svg id="sil" viewBox="0 0 60 100" aria-hidden="true"></svg><div><b id="vn"></b><div class="bar"><i id="hp"></i></div><span id="hpt"></span><div id="mods"></div></div><div id="spd"><b></b><span>км/год</span></div></div>
+  <div id="ammo"></div>
+  <canvas id="map" width="400" height="400"></canvas>
+  <div id="cam"></div>
+</div>
+
+
+<div id="board" class="hide"></div>
+<main id="ui">
+  <section id="load"><h1>Desert Storm:<br>Armored Warfare</h1><p id="lm"></p><p id="lt">Завантаження рушія</p><div class="bar"><i id="lb"></i></div></section>
+  <section id="menu" class="hide"><h1>Desert Storm:<br>Armored Warfare</h1><p>Перська затока, 1991. Обирайте сторону, займайте своє місце в машині та утримуйте три точки.</p>
+    <nav><button id="b-start" class="pri">Start game</button><button id="b-coop">Гра з друзями</button><button id="b-veh">Vehicle selection</button><button id="b-set">Settings</button><button id="b-ctl">Controls</button><button id="b-exit">Exit</button></nav></section>
+  <section id="coop" class="hide"><h2>Гра з друзями</h2><p>Командир створює гру й обирає режим, решта заходить у неї будь-коли.</p><label id="cn">Ваше ім’я в бою<input id="c-name" maxlength="16" autocomplete="off" spellcheck="false"></label><p id="cs" role="status"></p><p id="cw">З’єднуємося</p><div id="cl"></div><label id="cm">Режим нової гри<select id="c-mode"><option value="0">Разом проти ботів</option><option value="1">Гравці проти гравців, з ботами</option><option value="2">Гравці проти гравців, без ботів</option></select></label><div class="row"><button id="c-new" class="pri" disabled>Створити гру</button><button class="back" data-to="menu">Назад</button></div></section>
+  <section id="fac" class="hide"><h2>Оберіть сторону</h2><p>Склад команд, ворогів і базу визначає ваш вибір. Сторону карти розігрує жереб.</p><div id="facs"></div><button class="back" data-to="menu">Назад</button></section>
+  <section id="sel" class="hide"><h2>Техніка</h2><div id="tabs"></div><div id="list"></div><div id="info"></div><div class="row"><button id="b-go" class="pri">До бою</button><button class="back" data-to="menu">Назад</button></div></section>
+  <section id="set" class="hide"><h2>Settings</h2><div id="sets"></div><button class="back">Готово</button></section>
+  <section id="ctl" class="hide"><h2>Controls</h2><div id="keys"></div><button class="back">Назад</button></section>
+  <section id="pause" class="hide"><h2>Пауза</h2><p id="pn"></p><nav><button id="p-res" class="pri">Продовжити</button><button id="p-re">Почати матч заново</button><button id="p-set">Settings</button><button id="p-ctl">Controls</button><button id="p-menu">Вийти в головне меню</button></nav></section>
+  <section id="dead" class="hide"><h2>Машину знищено</h2><p id="dby"></p><div id="dl"></div><p id="dt"></p></section>
+  <section id="end" class="hide"><h1 id="et"></h1><p id="er"></p><p id="en"></p><div id="est"></div><div class="row"><button id="e-re" class="pri">Зіграти ще раз</button><button id="e-veh">Змінити техніку</button><button id="e-menu">Головне меню</button></div></section>
+  <section id="bye" class="hide"><h2>Гру зупинено</h2><p>Рендеринг і звук вимкнено, вкладку можна закрити.</p><button id="x-back" class="pri">Повернутися в гру</button></section>
+</main>
+<script src="js/three.min.js"></script><script src="js/core.js"></script><script src="js/sight.js"></script><script src="js/world.js"></script><script src="js/objects.js"></script><script src="js/maps.js"></script><script src="js/specs.js"></script><script src="js/models.js"></script><script src="js/interiors.js"></script>
+<script src="js/gunners.js"></script>
+<script src="js/gunners2.js"></script><script src="js/fx.js"></script><script src="js/audio.js"></script>
+<script src="js/motors.js"></script><script src="js/combat.js"></script><script src="js/ai.js"></script><script src="js/ui.js"></script><script src="js/net.js"></script><script src="js/game.js"></script>
+</body></html>
