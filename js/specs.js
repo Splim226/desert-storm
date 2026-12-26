@@ -65,4 +65,7 @@ for (const id in G.SPECS) {
 }
 /* промінь проти опуклого тіла */
 G.rayConvex = (P, o, d, max) => { let t0 = 0, t1 = max, hit = null; for (const p of P) { const dn = p.x * d.x + p.y * d.y + p.z * d.z, ds = p.d - (p.x * o.x + p.y * o.y + p.z * o.z); if (Math.abs(dn) < 1e-9) { if (ds < 0) return null; continue; } const t = ds / dn; if (dn < 0) { if (t > t0) { t0 = t; hit = p; } } else if (t < t1) t1 = t; if (t0 > t1) return null; } return hit ? { t: t0, p: hit, out: t1 } : null; };
+/* правила матчу: резерв кожної команди, тікети за утримання точок і машини, які вони відкривають */
+G.RESERVE = 60; G.TK = 300; G.TKRATE = 1; /* тікетів за секунду; удвічі більше, коли в команди всі три точки */
+G.HEAVY = ['m1a1', 't72']; G.LIGHT = [['m2', 'm113'], ['t62', 'bmp2']];
 }

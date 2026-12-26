@@ -4,7 +4,7 @@
 <meta name="description" content="Браузерна 3D-гра про танкові бої в пустелі 1991 року. Гравець обирає сторону й одну із семи бойових машин, керує нею від третьої особи або зсередини, захоплює три точки та б'ється з ботами. Пісочна палітра, військовий HUD, мінікарта. Tank battle game, tank simulator, attack and defend, Three.js.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Sofia+Sans+Condensed:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="css/game.css?v=3"></head><body>
+<link rel="stylesheet" href="css/game.css?v=4"></head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 
 <div id="hud" class="hide">
@@ -27,21 +27,21 @@
   <section id="coop" class="hide"><h2>Гра з друзями</h2><p id="cs" role="status"></p>
     <div id="c-in"><label id="cn">Ваше ім’я в бою<input id="c-name" maxlength="16" autocomplete="off" spellcheck="false"></label>
       <h3>Зайти до друга</h3><label class="fl">Код гри<input id="c-code" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="6 цифр"></label><button id="c-join">Приєднатися</button>
-      <h3>Або створити свою</h3><label class="fl">Режим<select id="c-mode"><option value="0">Разом проти ботів</option><option value="1">Гравці проти гравців, з ботами</option><option value="2">Гравці проти гравців, без ботів</option></select></label><button id="c-new" class="pri">Створити гру</button></div>
-    <div id="c-my" class="hide"><p>Надішліть друзям код або посилання:</p><b id="c-num"></b><button id="c-copy">Скопіювати посилання</button><p id="c-fr"></p><button id="c-go" class="pri">Обрати сторону й техніку</button><button id="c-stop">Закрити гру</button></div>
+      <h3>Або створити свою</h3><button id="c-new" class="pri">Створити гру</button></div>
+    <div id="c-my" class="hide"><p>Надішліть друзям код або посилання:</p><b id="c-num"></b><button id="c-copy">Скопіювати посилання</button><p id="c-fr"></p><h3>Налаштування бою</h3><label class="fl">Режим<select id="c-mode"><option value="0">Разом проти ботів</option><option value="1">Гравці проти гравців, з ботами</option><option value="2">Гравці проти гравців, без ботів</option></select></label><label class="fl">Карта<select id="c-map"><option value="">Випадкова щоразу</option><option value="village">Село Аль-Хафар</option><option value="oil">Нафтові поля Бурган</option><option value="wadi">Ваді ель-Батін</option><option value="night">Авіабаза Талліль, ніч</option></select></label><label class="fl">Огляд<select id="c-view"><option value="0">Перша і третя особа</option><option value="1">Лише перша особа</option></select></label><div class="row"><button id="c-go" class="pri">Обрати сторону й техніку</button><button id="c-stop">Закрити гру</button></div></div>
     <div id="c-wait" class="hide"><p id="cw"></p><button id="c-pick" class="pri hide">Обрати техніку</button><button id="c-out">Скасувати</button></div>
     <button class="back" data-to="menu">Назад</button></section>
-  <section id="fac" class="hide"><h2>Оберіть сторону</h2><p>Склад команд, ворогів і базу визначає ваш вибір. Сторону карти розігрує жереб.</p><div id="facs"></div><button class="back" data-to="menu">Назад</button></section>
+  <section id="fac" class="hide"><h2>Оберіть сторону</h2><p>Склад команд, ворогів і базу визначає ваш вибір. Сторону карти розігрує жереб. M1A1 Abrams і Т-72 відкриваються в бою за 300 тікетів: їх приносять утримувані точки.</p><div id="facs"></div><button class="back" data-to="menu">Назад</button></section>
   <section id="sel" class="hide"><h2>Техніка</h2><div id="tabs"></div><div id="list"></div><div id="info"></div><div class="row"><button id="b-go" class="pri">До бою</button><button class="back" data-to="menu">Назад</button></div></section>
   <section id="set" class="hide"><h2>Settings</h2><div id="sets"></div><button class="back">Готово</button></section>
   <section id="ctl" class="hide"><h2>Controls</h2><div id="keys"></div><button class="back">Назад</button></section>
   <section id="pause" class="hide"><h2>Пауза</h2><p id="p-code"></p><button id="p-copy">Скопіювати посилання</button><p id="pn"></p><nav><button id="p-res" class="pri">Продовжити</button><button id="p-re">Почати матч заново</button><button id="p-set">Settings</button><button id="p-ctl">Controls</button><button id="p-menu">Вийти в головне меню</button></nav></section>
   <section id="dead" class="hide"><h2>Машину знищено</h2><p id="dby"></p><div id="dl"></div><p id="dt"></p></section>
-  <section id="end" class="hide"><h1 id="et"></h1><p id="er"></p><p id="en"></p><div id="est"></div><div class="row"><button id="e-re" class="pri">Зіграти ще раз</button><button id="e-veh">Змінити техніку</button><button id="e-menu">Головне меню</button></div></section>
+  <section id="end" class="hide"><h1 id="et"></h1><p id="er"></p><p id="en"></p><div id="est"></div><div class="row"><button id="e-re" class="pri">Зіграти ще раз</button><button id="e-veh">Змінити техніку</button><button id="e-co">Налаштування бою</button><button id="e-menu">Головне меню</button></div></section>
   <section id="bye" class="hide"><h2>Гру зупинено</h2><p>Рендеринг і звук вимкнено, вкладку можна закрити.</p><button id="x-back" class="pri">Повернутися в гру</button></section>
 </main>
-<script src="js/three.min.js?v=3"></script><script src="js/core.js?v=3"></script><script src="js/sight.js?v=3"></script><script src="js/world.js?v=3"></script><script src="js/objects.js?v=3"></script><script src="js/maps.js?v=3"></script><script src="js/specs.js?v=3"></script><script src="js/models.js?v=3"></script><script src="js/interiors.js?v=3"></script>
-<script src="js/gunners.js?v=3"></script>
-<script src="js/gunners2.js?v=3"></script><script src="js/fx.js?v=3"></script><script src="js/audio.js?v=3"></script>
-<script src="js/motors.js?v=3"></script><script src="js/combat.js?v=3"></script><script src="js/ai.js?v=3"></script><script src="js/ui.js?v=3"></script><script src="js/peerjs.min.js?v=3"></script><script src="js/p2p.js?v=3"></script><script src="js/net.js?v=3"></script><script src="js/game.js?v=3"></script>
+<script src="js/three.min.js?v=4"></script><script src="js/core.js?v=4"></script><script src="js/sight.js?v=4"></script><script src="js/world.js?v=4"></script><script src="js/objects.js?v=4"></script><script src="js/maps.js?v=4"></script><script src="js/specs.js?v=4"></script><script src="js/models.js?v=4"></script><script src="js/interiors.js?v=4"></script>
+<script src="js/gunners.js?v=4"></script>
+<script src="js/gunners2.js?v=4"></script><script src="js/fx.js?v=4"></script><script src="js/audio.js?v=4"></script>
+<script src="js/motors.js?v=4"></script><script src="js/combat.js?v=4"></script><script src="js/ai.js?v=4"></script><script src="js/ui.js?v=4"></script><script src="js/peerjs.min.js?v=4"></script><script src="js/p2p.js?v=4"></script><script src="js/net.js?v=4"></script><script src="js/game.js?v=4"></script>
 </body></html>
