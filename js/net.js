@@ -1,24 +1,30 @@
 'use strict';
 /* Гра з друзями: разом проти ботів або гравці проти гравців. Командир (той, хто створив гру) рахує бій: ботів, влучання, точки. Кожен гравець сам керує своєю машиною.
-   Усе передається станом присутності (room.presence): він доходить і до запізнілих, а втрачений кадр замінює наступний. */
+   Усе передається повним станом гравця (p2p.js): він доходить і до запізнілих, а втрачений кадр замінює наступний. */
 {
 const $ = G.$, HZ = 1 / 18, IDS = Object.keys(G.SPECS), enc = new TextEncoder(), I = Math.round, num = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d;
 const nick = s => String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>&"'`]/g, '').trim().slice(0, 16) || 'Гравець', K = ['eng', 'trL', 'trR', 'gun', 'tur', 'ammo'];
 const packM = m => K.reduce((a, k) => a * 10 + (m[k] <= 0 ? 0 : Math.max(1, I(m[k] * 9))), 0), unpackM = n => { const o = {}; for (let i = 5; i >= 0; i--) { o[K[i]] = n % 10 / 9; n = n / 10 | 0; } return o; };
 class Net {
-  constructor(g) { this.g = g; this.role = null; this.mode = 0; /* 0 — разом, 1 — проти, з ботами, 2 — проти, без ботів */ this.sent = new Map(); this.room = null; this.n = 0; this.seq = 0; this.ev = []; this.es = 0; this.t = 0; this.guests = new Map(); this.name = ''; try { this.name = localStorage.getItem('dsaw-nick') || ''; } catch (e) { } if (!this.name) this.name = 'Танкіст-' + (10 + Math.random() * 90 | 0); this.ready = this.open(); }
+  constructor(g) { this.g = g; this.role = null; this.mode = 0; /* 0 — разом, 1 — проти, з ботами, 2 — проти, без ботів */ this.sent = new Map(); this.room = null; this.n = 0; this.seq = 0; this.ev = []; this.es = 0; this.t = 0; this.guests = new Map(); this.name = ''; try { this.name = localStorage.getItem('dsaw-nick') || ''; } catch (e) { } if (!this.name) this.name = 'Танкіст-' + (10 + Math.random() * 90 | 0); this.st = null; }
   get host() { return this.role === 'host'; } get client() { return this.role === 'client'; }
-  async open() { this.st = 'wait'; try { const r = window.claude && window.claude.use ? await window.claude.use('room') : null; if (!r) { this.st = 'none'; return; } this.room = r; r.onConnection(() => this.g.ui.coop && this.g.ui.coop(), () => { this.st = 'none'; this.room = null; if (this.client) this.lost('Зв’язок із друзями закрито.'); this.role = null; }); this.st = 'ok'; } catch (e) { this.st = 'none'; } if (this.g.ui.coop) this.g.ui.coop(); }
+  /* зв'язок: null | 'wait' (з'єднуємося) | 'ok' */
+  async connect(code) {
+    this.leave(); const my = this.room = new G.P2P({ change: () => this.g.ui.coop(), lost: bye => { if (this.room !== my) return; if (this.client) this.lost(bye ? 'Командир завершив гру.' : 'Командир вийшов із гри або зник зв’язок.'); else { this.leave(); this.g.ui.coop(); $('cs').textContent = 'Командир закрив гру.'; } } }); this.st = 'wait'; this.g.ui.coop();
+    try { await (code ? my.join(code) : my.host()); if (this.room !== my) return false; this.st = 'ok'; if (!code) this.meta('wait'); } catch (e) { if (this.room === my) { this.room = null; this.st = null; $('cs').textContent = e.message; } } this.g.ui.coop(); return this.room === my;
+  }
+  get code() { return this.room && this.room.isHost && this.st === 'ok' ? this.room.code : ''; }
+  link() { return location.href.split('#')[0] + '#' + this.code; }
   setName(s) { this.name = nick(s); try { localStorage.setItem('dsaw-nick', this.name); } catch (e) { } }
-  send(p) { if (this.room) this.room.presence(p).catch(() => { }); }
+  send(p) { if (this.room) this.room.presence(p); }
   peers() { return this.room ? this.room.peers() : []; }
   me() { const p = this.peers().find(p => p.sameTab); return p ? p.peer : null; }
   /* список відкритих ігор */
-  games() { return this.peers().filter(p => !p.sameTab && p.kind !== 'agent' && p.presence && p.presence.m && typeof p.presence.m === 'object').map(p => { const m = p.presence.m, map = G.MAPS.find(q => q.id === m.map); return map && (m.fac === 'C' || m.fac === 'I') ? { peer: p.peer, name: nick(m.name), map, fac: m.fac, n: num(m.c, 1, 16, 1), max: num(m.x, 1, 8, 6) * (m.md ? 2 : 1), md: m.md === 1 || m.md === 2 ? m.md : 0, t: Array.isArray(m.t) ? [num(m.t[0], 0, 8), num(m.t[1], 0, 8)] : [0, 0], per: num(m.x, 1, 8, 6), ph: m.ph === 'play' ? 'play' : 'wait' } : null; }).filter(Boolean); }
+  games() { return this.peers().filter(p => !p.sameTab && p.kind !== 'agent' && p.presence && p.presence.m && typeof p.presence.m === 'object').map(p => { const m = p.presence.m, map = G.MAPS.find(q => q.id === m.map); return map && m.vr === G.VER && (m.fac === 'C' || m.fac === 'I') ? { peer: p.peer, name: nick(m.name), map, fac: m.fac, n: num(m.c, 1, 16, 1), max: num(m.x, 1, 8, 6) * (m.md ? 2 : 1), md: m.md === 1 || m.md === 2 ? m.md : 0, t: Array.isArray(m.t) ? [num(m.t[0], 0, 8), num(m.t[1], 0, 8)] : [0, 0], per: num(m.x, 1, 8, 6), ph: m.ph === 'play' ? 'play' : 'wait' } : null; }).filter(Boolean); }
 
   /* ---------- командир ---------- */
   start() { this.role = 'host'; this.guests.clear(); this.ev = []; this.meta('wait'); this.clock(); }
-  meta(ph) { const g = this.g, T = g.fac === 'I' ? 1 : 0, t = [0, 0]; t[T]++; for (const u of this.guests.values()) t[u.e.team]++; this.ph = ph; this.send({ g: null, p: null, m: { name: this.name, map: g.w.m.id, fac: g.fac || 'C', n: this.n, flip: g.flip ? 1 : 0, ph, c: 1 + this.guests.size, md: this.mode, t, x: g.ui.set.team } }); }
+  meta(ph) { const g = this.g, T = g.fac === 'I' ? 1 : 0, t = [0, 0]; t[T]++; for (const u of this.guests.values()) t[u.e.team]++; this.ph = ph; this.send({ g: null, p: null, m: { name: this.name, map: g.w.m.id, fac: g.fac || 'C', n: this.n, flip: g.flip ? 1 : 0, ph, vr: G.VER, c: 1 + this.guests.size, md: this.mode, t, x: g.ui.set.team } }); }
   /* новий матч: гравці переходять на нову карту самі й знову займають місця */
   begin() { this.n = Date.now() % 1e9; this.guests.clear(); this.ev = []; this.meta('play'); }
   event(to, k, ...a) { this.ev.push({ t: performance.now(), a: [++this.es, to, k, ...a] }); if (this.ev.length > 60) this.ev.shift(); }
@@ -62,7 +68,7 @@ class Net {
   respawn(id) { this.want = id; this.rs++; this.ask(); $('dt').textContent = 'Командир готує машину'; }
   shot(v, i, p, d) { this.sh.push({ t: performance.now(), a: [++this.ss, v.hid, i, I(p.x * 100), I(p.y * 100), I(p.z * 100), I(d.x * 1e4), I(d.y * 1e4), I(d.z * 1e4), this.last, I(performance.now() - this.got)] }); if (this.sh.length > 26) this.sh.shift(); }
   lost(why) { const g = this.g; this.leave(); if (g.state !== 'menu') g.toMenu(); g.ui.openCoop(); $('cs').textContent = why; }
-  leave() { if (!this.role) return; this.role = null; this.guests.clear(); this.send({ m: null, s: null, g: null, p: null }); if (this.worker) { this.worker.terminate(); this.worker = null; } }
+  leave() { this.role = null; this.guests.clear(); if (this.room) { this.send({ m: null, s: null, g: null, p: null }); this.room.close(); this.room = null; } this.st = null; if (this.worker) { this.worker.terminate(); this.worker = null; } }
   clientTick() {
     const g = this.g, now = performance.now(), h = this.hostPeer(); if (!h) { if (now - this.got > 9000) this.lost('Командир вийшов із гри або зник зв’язок.'); return; } const m = h.presence.m, s = h.presence.s; if (!m) { if (now - this.got > 3000) this.lost('Командир завершив гру.'); return; }
     if (m.ph !== 'play') this.got = now; if (m.ph === 'play' && m.n !== this.mn && !g.busy) { this.got = now; g.busy = true; this.enter().finally(() => g.busy = false); return; } if (!s || s.n !== this.mn || g.busy) return; if (s.q !== this.last) { this.last = s.q; this.got = now; this.lag = false; try { this.apply(s); } catch (e) { console.error(e); } }
