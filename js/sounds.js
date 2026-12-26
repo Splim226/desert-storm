@@ -1,5 +1,6 @@
 'use strict';
-/* Звуки бою: snd/fx.bin. Справжні записи пострілів і металу (CC0) плюс змодельовані дулова хвиля, луна й дзвін броні.
+/* Звуки бою: snd/fx.bin. Кулемети й автогармати зсередини — справжні записи стрільби (Free Firearm Sound Library, CC0) у відлунні бойового відділення.
+   Решта: записи пострілів і металу (CC0) плюс змодельовані дулова хвиля, луна й дзвін броні.
    Поки файл не завантажився або недоступний, працюють прості синтезовані звуки з audio.js. */
 {
 const P = G.Audio.prototype, old = {}; for (const k of ['shot', 'boom', 'thud', 'clang', 'pen', 'ric', 'breech', 'start', 'engines', 'quiet']) old[k] = P[k];
@@ -17,13 +18,15 @@ P.smp = function (n, p, ref, k, o = {}) {
   let h; if (o.dry) { const g = this.c.createGain(); g.gain.value = k; g.connect(this.sfx); h = { n: g, t: this.c.currentTime, d: 0 }; } else h = this.ch(p, ref, k); if (!h) return null;
   const s = this.c.createBufferSource(); s.buffer = L[i]; s.playbackRate.value = (o.rate || 1) * rnd(.97, 1.03); s.connect(h.n); s.start(h.t + (o.at || 0)); s.g = h.n; return s;
 };
+/* черга скінчилася: відлуння зовні, останні гільзи й ланки стрічки */
+P.burst = function (n, w, k) { const b = this.bu || (this.bu = {}); clearTimeout(b[n]); b[n] = setTimeout(() => { if (this.inside) this.smp(n, null, 1, k, { dry: 1 }); }, w.rof * 1000 + 45); };
 P.cut = function (s) { if (s) try { s.g.gain.setTargetAtTime(0, this.c.currentTime, .03); s.stop(this.c.currentTime + .2); } catch (e) { } };
 P.shot = function (p, w, v) {
   if (!this.c) return; const me = v.isPlayer; if (me && this.crew) this.crew.shot(w); if (!this.fx) return old.shot.call(this, p, w, v); const n = w.id === 'rifle' ? (v.team ? 'm_ak' : 'm_m16') : WS[w.id] || (w.grp === 'main' ? 'g_a46' : w.grp === 'auto' ? 'a_a42' : w.type === 'ATGM' ? 'r_kon' : w.pen > 15 ? 'm_m2' : 'm_pkt'), inn = me && this.inside;
   if (n[0] === 'g') { if (inn) { this.smp('i' + n, null, 1, 1, { dry: 1 }); this.smp(n, p, 70, .55); return; } const big = v.s.mass > 30, d = p.distanceTo(this.ear), x = clamp((d - 130) / 320, 0, 1); if (x < 1) this.smp(n, p, big ? 75 : 55, (me ? 1.15 : 1) * (1 - x)); if (x > 0) this.smp(big ? 'f_big' : 'f_mid', p, big ? 130 : 95, 1.25 * x); }
-  else if (n[0] === 'a') { if (inn) { this.smp('i' + n, null, 1, .62, { dry: 1 }); this.smp(n, p, 42, .3); } else this.smp(n, p, 46, .78); }
+  else if (n[0] === 'a') { if (inn) { this.smp('i' + n, null, 1, .85, { dry: 1 }); this.burst('e_auto', w, .5); } else this.smp(n, p, 46, .78); }
   else if (n[0] === 'r') { this.smp(n, p, 48, inn ? 1.3 : .9); if (inn) this.smp('ia_a42', null, 1, .4, { dry: 1, rate: .7 }); }
-  else { if (this.nmg > 12) return; this.nmg++; setTimeout(() => this.nmg--, 90); const b = n === 'm_m2'; if (inn) this.smp('i' + n, null, 1, b ? .5 : .36, { dry: 1 }); else this.smp(n, p, b ? 34 : 28, b ? .62 : .42); }
+  else { if (this.nmg > 12) return; this.nmg++; setTimeout(() => this.nmg--, 90); const b = n === 'm_m2'; if (inn) { this.smp('i' + n, null, 1, b ? .58 : .46, { dry: 1 }); this.burst('e_mg', w, .26); } else this.smp(n, p, b ? 34 : 28, b ? .62 : .42); }
 };
 P.boom = function (p, k) { if (!this.fx) return old.boom.call(this, p, k); const d = p.distanceTo(this.ear), n = k >= 1.4 ? 'x_veh' : k >= .7 ? 'x_big' : k >= .45 ? 'x_mid' : 'x_small'; this.smp(n, p, 62 * Math.max(.4, k), Math.min(1.15, .5 + k * .5)); if (k >= .7 && d > 220) this.smp('f_big', p, 110, .7, { rate: .85 }); };
 P.thud = function (p, k) { if (!this.fx) return old.thud.call(this, p, k); this.smp(k >= .4 ? 'd_big' : 'd_small', p, 28, .6 * k + .12); };
