@@ -6,6 +6,7 @@ const M = {
   m1a1: { turb: 1, gears: [0, .3, .58, 1.2], link: .194, pad: 1 },
   m2: { cyl: 8, f: [47, 160], pipe: .0052, whine: 9.3, wg: .05, gears: [0, .24, .48, .76, 1.3], link: .152, pad: 1, seed: 3 },
   m113: { cyl: 6, f: [60, 255], pipe: .0036, whine: 4.1, wg: .1, gears: [0, .33, .66, 1.3], link: .152, pad: 1, seed: 7, bright: 1.35 },
+  /* AMX-30B2: горизонтальний 12-циліндровий HS 110, оберти вищі, ніж у Т-72 */ amx30: { cyl: 12, f: [70, 218], pipe: .0062, whine: 8.6, wg: .05, gears: [0, .19, .35, .54, .76, 1.3], link: .16, seed: 31, bright: 1.12 },
   t72: { cyl: 12, f: [78, 196], pipe: .0074, whine: 7.2, wg: .045, gears: [0, .14, .28, .42, .58, .78, 1.3], link: .137, seed: 11 },
   t62: { cyl: 12, f: [66, 178], pipe: .0088, gears: [0, .2, .4, .64, 1.3], link: .137, seed: 19, loose: 1.5 },
   bmp1: { cyl: 6, f: [38, 128], pipe: .0046, gears: [0, .2, .42, .7, 1.3], link: .15, seed: 23, bright: 1.15 },

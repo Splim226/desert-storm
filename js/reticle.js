@@ -1,6 +1,6 @@
 'use strict';
 /* Сітки прицілів. Т-72, Т-62, БМП-1, БМП-2 — за схемами справжніх прицілів ТПД-К1, ТШ2Б-41, 1ПН22М2 і БПК-1-42;
-   M1A1, M2 і M113 — за описами, без точної схеми. Усі поділки рахуються за балістикою гри:
+   M1A1, M2, M113 і AMX-30B2 — за описами, без точної схеми. Усі поділки рахуються за балістикою гри:
    1 тисячна (mil) = 1 м на 1000 м, позначка дальності стоїть там, куди на цій відстані впаде снаряд. */
 {
 const TH = 2.7; /* висота цілі для далекомірної шкали, м */
@@ -52,6 +52,14 @@ const D = {
   },
   /* M113, оптичний приціл TOW: великий простий хрест, краї подвійні */
   m113(r) { const R = r.R, g = R * .012; for (const s of [1, -1]) { r.ln(s * R * .07, 0, s * R * .36, 0); r.ln(0, s * R * .07, 0, s * R * .36); for (const q of [g, -g]) { r.ln(s * R * .36, q, s * R * .97, q); r.ln(q, s * R * .36, q, s * R * .97); } r.ln(s * R * .36, -g, s * R * .36, g); r.ln(-g, s * R * .36, g, s * R * .36); } mark(r, cross(5, R * .06 / r.k), 1.8); dot(r); },
+  /* AMX-30B2, приціл M544 системи COTAC: ворітця далекоміра навколо марки, лінійка тисячних, угорі дальність і снаряд. Уночі картинка йде з телекамери DIVT 13, тож сітка стає рамкою екрана */
+  amx30(r) {
+    const R = r.R, k = r.k, tv = r.g.sightOn() === 1, L = { AP: 'OFL', HEAT: 'OCC', HE: 'OE' }; if (tv) { const w = R * .78, h = R * .56; for (const a of [1, -1]) for (const b of [1, -1]) { r.ln(a * w, b * h, a * (w - R * .12), b * h); r.ln(a * w, b * h, a * w, b * (h - R * .12)); } for (const s of [1, -1]) { r.ln(s * 26 * k, 0, s * w * .5, 0); r.ln(0, s * 26 * k, 0, s * h * .5); } r.tx('DIVT 13', 0, h - 4 * k, 13, 'center', 1); }
+    else for (const s of [1, -1]) { const lim = R * .8; let e = 0; for (let m = 2; m <= 40; m += 2) { const x = m * r.mil; if (x > lim) break; if (x < 26 * k) continue; e = x; const ten = m % 10 === 0; if (r.mil < 4 && !ten && m % 4) continue; r.ln(s * x, 0, s * x, (ten ? 11 : 5) * k, !ten); if (ten) r.tx(String(m), s * x, 22 * k, 11, 'center', 1); } if (e) r.ln(s * 26 * k, 0, s * e, 0); r.ln(0, -R * .3, 0, -26 * k, 1); }
+    /* ворітця лазера: 3 тисячні */ { const g = Math.max(15 * k, 3 * r.mil), q = g * .4; for (const a of [1, -1]) for (const b of [1, -1]) { r.ln(a * g, b * g, a * (g - q), b * g); r.ln(a * g, b * g, a * g, b * (g - q)); } }
+    if (r.manual) r.hold(r.w, 0, 1, 1400, { st: 200, y0: 24 * k }); else if (!tv) { r.hold(r.W.mg, -3 * k, -1, 1000, { dim: 1, y0: 24 * k }); const lab = (t, x, w, q) => { const y = r.at(w, q); if (y > 24 * k) r.tx(t, x, Math.min(R * .7, y + 18 * k), 12, 'center', 1); }; lab('20', -20 * k, r.W.mg, 1000); if (r.w.type !== 'HE') { r.hold(r.W.he, 3 * k, 1, 1400, { st: 200, dim: 1, y0: 24 * k }); lab('OE', 20 * k, r.W.he, 1400); } }
+    if (!tv) r.stadia(R * .32, R * .38, R * .32, near.slice(1)); mark(r, cross(5, 13)); dot(r); status(r, -R * .42, `${String(Math.round(r.g.range / 5) * 5).padStart(4, '0')}   ${L[r.w.type]}`, ready(r.p));
+  },
   /* Т-72, ТПД-К1: диск дальності вгорі, кутники через 8 тисячних, під маркою шкали кулемета й ОФ */
   t72(r) {
     const R = r.R, k = r.k, { o, cx, cy, C } = r, a0 = R * .62, yc = -R * 1.12; /* диск обертається під нерухомим індексом */ const P = r.on; P.moveTo(cx + Math.sin(-.62) * a0, cy + yc + Math.cos(-.62) * a0); P.arc(cx, cy + yc, a0, Math.PI / 2 + .62, Math.PI / 2 - .62, true); const V = Math.min(r.g.range, 4000) / 100; for (let q = Math.floor(V - 6); q <= V + 6; q++) { if (q < 0) continue; for (const h of [0, .5]) { const a = (q + h - V) * .11; if (Math.abs(a) > .6) continue; const s = Math.sin(a), c = Math.cos(a), l = (h ? 6 : 11) * k; r.ln(s * a0, yc + c * a0, s * (a0 - l), yc + c * (a0 - l), h ? 1 : 0); if (!h) r.tx(String(q), s * (a0 - 20 * k), yc + c * (a0 - 20 * k), 13); } } r.ln(0, yc + a0 - 2, 0, yc + a0 + 16 * k);
