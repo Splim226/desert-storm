@@ -1,5 +1,5 @@
 'use strict';
-G.VER = 17; /* друзі мають грати в однакову версію: збільшуйте, коли змінюєте правила або net.js */
+G.VER = 18; /* друзі мають грати в однакову версію: збільшуйте, коли змінюєте правила або net.js */
 /* Інтерфейс: меню, HUD, мінікарта, оверлей прицілу */
 {
 const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), css = { ally: '#7cc4ea', foe: '#ff6a4d', neu: '#efe2c4', sand: '#e3c48d', sig: '#e2502a' };
