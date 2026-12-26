@@ -51,7 +51,7 @@ G.SPECS = {
     armor: { hw: 1.32, tr: .82, side: [30, 32], prof: [[.42, 2.2, 32, 34], [.85, 3.35, 45, 45], [1.4, .9, 15, 15], [1.42, -3.0, 24, 26], [.55, -3.2, 20, 20]], tur: { p: [[-.4, .9], [.4, .9], [1.0, .45], [1.08, -.35], [.6, -.95], [-.6, -.95], [-1.08, -.35], [-1.0, .45]], y: [.02, .52], in: .3, f: [44, 46], s: [30, 32], r: [20, 20], roof: 10 } }, rack: .28
   }
 };
-G.FACS = { C: { id: 'C', name: 'Coalition Forces', ua: 'Сили коаліції', list: ['m1a1', 'm2', 'm113'], team: ['m1a1', 'm1a1', 'm2', 'm113', 'm1a1', 'm2', 'm1a1', 'm113'] }, I: { id: 'I', name: 'Iraqi Forces', ua: 'Іракські сили', list: ['t72', 't62', 'bmp1', 'bmp2'], team: ['t72', 't62', 'bmp2', 'bmp1', 't72', 'bmp2', 't72', 't62'] } };
+G.FACS = { C: { id: 'C', name: 'Coalition Forces', ua: 'Сили коаліції', list: ['m1a1', 'm2', 'm113'], team: ['m1a1', 'm1a1', 'm2', 'm113', 'm1a1', 'm2', 'm1a1', 'm113'] }, I: { id: 'I', name: 'Iraqi Forces', ua: 'Іракські сили', list: ['t72', 't62', 'bmp1', 'bmp2'], team: ['t72', 't62', 'bmp2', 'bmp1', 't72', 't62', 't72', 'bmp2'] } };
 const T = { AP: 'Бронебійний', HEAT: 'Кумулятивний', HE: 'Осколково-фугасний', ATGM: 'Керована ракета', MG: 'Кулемет' }; G.TYPES = T;
 
 /* броньовані опуклі тіла: набори площин */
@@ -66,6 +66,6 @@ for (const id in G.SPECS) {
 /* промінь проти опуклого тіла */
 G.rayConvex = (P, o, d, max) => { let t0 = 0, t1 = max, hit = null; for (const p of P) { const dn = p.x * d.x + p.y * d.y + p.z * d.z, ds = p.d - (p.x * o.x + p.y * o.y + p.z * o.z); if (Math.abs(dn) < 1e-9) { if (ds < 0) return null; continue; } const t = ds / dn; if (dn < 0) { if (t > t0) { t0 = t; hit = p; } } else if (t < t1) t1 = t; if (t0 > t1) return null; } return hit ? { t: t0, p: hit, out: t1 } : null; };
 /* правила матчу: резерв кожної команди, тікети за утримання точок і машини, які вони відкривають */
-G.RESERVE = 60; G.TK = 300; G.TKRATE = 1; /* тікетів за секунду; удвічі більше, коли в команди всі три точки */
+G.RESERVE = 60; G.TK = 300; G.TKRATE = [0, .5, 1, 2]; /* тікетів за секунду, коли в команди 0, 1, 2 або 3 точки */
 G.HEAVY = ['m1a1', 't72']; G.LIGHT = [['m2', 'm113'], ['t62', 'bmp2']];
 }
