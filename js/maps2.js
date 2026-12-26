@@ -56,6 +56,8 @@ const NEW = [
     hills: [], amp: [9, 14, .7], roads: DUNE_R, flats: DUNE_F, pal: { base: [222, 180, 118], grav: [208, 162, 104], rock: [212, 164, 104], flat: [206, 168, 116] },
     sun: [-.66, .4, .34], sunC: 0xffd7a0, sunI: 3.9, hemi: [0xc2d0e4, 0xd09a5a, 1.7], fog: 0xe6c795, fogD: .0012, sky: { hz: [.84, .62, .37], mid: [.46, .55, .6], top: [.1, .25, .48], cloud: [1, .88, .7], glow: [1, .76, .42] }, rockC: 0xc09a68, palms: [[-240, 200, 84, 74, 34], [330, 215, 50, 40, 12]], bush: 700, objects: w => w.mapDunes() }
 ];
+/* те саме місто вночі: електрики немає, світять вогнища, кілька вцілілих ліхтарів і вікон */
+{ const c = NEW.find(m => m.id === 'city'), n = G.MAPS.find(m => m.id === 'night'); NEW.splice(NEW.indexOf(c) + 1, 0, { ...c, id: 'cityn', name: 'Місто Ель-Джахра, ніч', desc: 'Ті самі квартали без світла. ПНВ — P, ІЧ-прожектор танка — X. Промінь видно в чужий ПНВ, тож не світіть довго.', night: 1, gain: n.gain, see: n.see, points: c.points.map(p => p.slice()), hills: c.hills.map(h => h.slice()), flats: c.flats.map(f => f.slice()), sun: [-.5, .62, .36], sunC: n.sunC, sunI: .58, hemi: n.hemi, fog: n.fog, fogD: .0019, sky: n.sky, lit: n.lit, inside: n.inside, objects: w => { w.mapCity(); w.cityLights(); } }); }
 G.MAPS.push(...NEW.map(G.prepMap));
 
 /* ================= те, що можна переїхати ================= */
@@ -128,6 +130,8 @@ P.mapCity = function () {
     /* околиця */ for (const [x, z, y, s, r] of [[-350, 200, 1.5, 4], [-364, 232, 1.4, 9, 1], [-345, 300, 1.7, 12], [350, 60, -1.5, 7], [372, 300, -1.2, 11, 1], [348, 330, -1.5, 15], [-60, 450, .1, 21], [60, 460, .2, 22, 1], [430, 100, .4, 5], [446, 78, .9, 6, 1], [-470, 60, .2, 8]]) if (r) this.ruin(...m(x, z), y + a, 10, 8, 4, s); else this.house(...m(x, z), y + a, 11, 8, s % 2 ? 6.3 : 3.6, s); for (const [x, z, y, n] of [[-230, 440, .5, 6], [140, 440, -.2, 6], [330, 180, 1.5, 6], [-340, 60, 1.5, 6]]) this.hesco(...m(x, z), y + a, n);
   });
 };
+/* нічне місто: ліхтарі лише біля майданів і виїздів */
+P.cityLights = function () { this.fires = this.fires || []; both((m, a) => { for (const [x, z] of [[17, -14], [-196, 262], [-100, 100], [84, 262], [-262, 190], [176, 88]]) { const p = m(x, z); if (this.free(...p, .5)) { this.mat('metal', 0x3a2c22); this.pt(...p, 0).cyl(.32, .3, .95, 'y', { y: .45, seg: 12 }); this.cylCol(...p, .35, 1); this.fires.push({ x: p[0], z: p[1], y: .9, k: .22 }); } } for (const [x, z, y] of [[-26, 11, 1.6], [11, 26, 3.1], [-191, 246, 0], [-169, 294, 3.1], [-206, 281, 1.6], [98.6, 135, 0], [-81, 225, 0], [8.6, 315, 1.6], [-260, 108, 1.6], [188, 98.6, 3.1], [-52, 398, 1]]) if (this.free(...m(x, z), .4)) this.lamp(...m(x, z), y + a); }); };
 /* сміття на вулицях і покинуті авто: усе давиться */
 P.litter = function () {
   const R = rng(88), vm = this.mats(), L = { bag: [], box: [], tyre: [], brick: [], plank: [], paper: [] }, KEY = Object.keys(L), cars = Array.from({ length: 8 }, () => []); const put = (k, x, z, s) => { if (this.free(x, z, .3)) L[k].push({ x, z, ry: R() * 6, s, r: .3 }); };

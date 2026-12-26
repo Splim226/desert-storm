@@ -7,7 +7,7 @@ const HP = 10, N = 6, LOAD = 5.5, BASE_R = 62, FIELD_R = 32, RISE = 60, RUN = 4.
 const W = (id, name, pen, hit, o) => ({ id, name, type: 'ATGM', grp: 'rpg', v: 230, pen, dmg: hit[1], hit, splash: 3, drag: 0, rkt: 330, ...o });
 const LIGHT = { sure: 200, far: 250, luck: .3, near: .85, edge: .65, load: 12, n: 4 }, HARD = { sure: 150, far: 150, luck: 0, near: .9, edge: .7, load: 16, n: 4 };
 const ARM = [[{ ...LIGHT, w: W('at4', 'AT4', 420, [240, 300]) }, { ...HARD, w: W('cg', 'Carl Gustaf', 720, [560, 660]) }], [{ ...LIGHT, w: W('rpg7', 'РПГ-7', 420, [240, 300]) }, { ...HARD, w: W('rpg29', 'РПГ-29', 720, [560, 660]) }]];
-const RIFLE = { id: 'rifle', name: 'Автомат', type: 'MG', grp: 'mg', pen: 5 }, CARRY = ['m2', 'bmp1', 'bmp2'];
+const RIFLE = { id: 'rifle', name: 'Автомат', type: 'MG', grp: 'mg', pen: 5 }, CARRY = ['lav25', 'm2', 'bmp1', 'bmp2'];
 const SPEC = { H: 1.5, hp: HP, L: 1, mass: .1, name: 'Піхота', armor: { side: [1, 1], tur: { f: [2, 2], s: [2, 2], r: [2, 2] } } };
 const POSE = { stand: 0, kneel: 1, prone: 2, run: 3, aim: 4, kaim: 5, paim: 6, duck: 7, dead: 8, in: 9 }, TALL = [1.75, 1.2, .5, 1.75, 1.75, 1.25, .55, .95, .3, 0];
 /* висота таза, нахил тулуба, стегно/гомілка ліві, праві, голова, руки */

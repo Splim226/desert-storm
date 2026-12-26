@@ -15,5 +15,5 @@ if(md>1.5){float q=max(0.,min(k.r,k.b)-k.g);k-=vec3(q,0.,q);float l=dot(k,vec3(.
 else{vec3 b=vec3(0.);for(int i=0;i<8;i++){float w=float(i)*.785;b+=texture2D(t,u+vec2(cos(w),sin(w))*px*(i%2==0?5.:11.)).rgb;}b/=8.;float l=dot(k,vec3(.34,.54,.12)),m=dot(b,vec3(.34,.54,.12));o=pow(l,.92)*.92+smoothstep(.55,1.,m)*.35+.035;o+=(g-.5)*(.13-.07*l);o*=1.-e*smoothstep(.42,.86,length(c));gl_FragColor=vec4(vec3(.2,1.,.3)*o+vec3(.55,.2,.5)*smoothstep(.82,1.25,o),1.);}}` }); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; sc.add(q);
 /* edge: наскільки темнішають краї (в кабіні — ні) */
 S.post = (r, edge) => { r.getDrawingBufferSize(sz); if (!fb || fb.image.width !== sz.x || fb.image.height !== sz.y) { if (fb) fb.dispose(); fb = new THREE.FramebufferTexture(sz.x, sz.y); fb.minFilter = fb.magFilter = THREE.LinearFilter; fb.generateMipmaps = false; } r.copyFramebufferToTexture(O, fb); const U = mat.uniforms; U.t.value = fb; U.s.value = performance.now() / 1000 % 60; U.a.value = sz.x / sz.y; U.e.value = edge; U.px.value.set(1 / sz.x, 1 / sz.y); r.render(sc, cam); };
-S.can = id => id === 'm1a1' || id === 't72';
+S.can = id => !!G.SPECS[id].therm; /* тепловізор лише в командирських танках */
 }

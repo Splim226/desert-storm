@@ -50,6 +50,16 @@ const D = {
     else { for (const s of [1, -1]) { r.ln(s * R * .5, 0, s * R * .66, 0); for (let m = 5; m <= 25; m += 5) if (m * r.mil < R * .48 && m * r.mil > 22 * k) { r.ln(s * m * r.mil, m % 10 ? -5 * k : -9 * k, s * m * r.mil, m % 10 ? 5 * k : 9 * k); if (m % 10 === 0) r.tx(String(m), s * m * r.mil, 19 * k, 11, 'center', 1); } } r.ln(0, -R * .5, 0, -R * .34); if (r.manual) r.hold(r.w, 0, 1, 1400, { st: 200 }); else r.hold(r.W.mg, 0, 1, 1000, { dim: 1 }); mark(r, cross(6, 18)); dot(r); r.stadia(R * .3, R * .34, R * .3, near.slice(1)); }
     status(r, R * .5, `${t ? '--' : String(Math.round(r.g.range / 100)).padStart(2, '0')}   ${{ AP: 'AP', HE: 'HE', ATGM: 'TOW' }[r.w.type]}`, ready(r.p));
   },
+  /* LAV-25, приціл M36: коло наведення, поділки випередження через 5 тисячних, драбинка дальностей для ОФ ліворуч і кулемета праворуч */
+  lav25(r) {
+    const R = r.R, k = r.k, g = Math.max(14 * k, 2 * r.mil); { const P = r.on; P.moveTo(r.cx + g, r.cy); P.arc(r.cx, r.cy, g, 0, TAU); } for (const s of [1, -1]) { let e = 0; for (let m = 5; m <= 40; m += 5) { const x = m * r.mil; if (x > R * .74) break; if (x < g + 6 * k) continue; e = x; const ten = m % 10 === 0; r.ln(s * x, -(ten ? 8 : 4) * k, s * x, (ten ? 8 : 4) * k); if (ten) r.tx(String(m), s * x, 19 * k, 11, 'center', 1); } r.ln(s * g, 0, s * Math.max(e, g + 20 * k), 0, 1); } r.ln(0, -R * .42, 0, -g, 1); r.ln(0, g, 0, R * .5, 1);
+    if (r.manual) r.hold(r.w, 0, 1, 1600, { st: 200, y0: g + 6 * k }); else { r.hold(r.W.he, 0, -1, 1600, { st: 200, dim: 1, y0: g + 6 * k }); r.tx('HE', -20 * k, R * .55, 12, 'center', 1); r.hold(r.W.mg, 0, 1, 1000, { dim: 1, y0: g + 6 * k }); r.tx('CX', 20 * k, R * .55, 12, 'center', 1); }
+    mark(r, cross(3, 9)); dot(r); r.stadia(R * .3, R * .36, R * .3, near.slice(1)); status(r, R * .66, `${String(Math.round(r.g.range / 50) * 50).padStart(4, '0')}   ${{ AP: 'AP', HE: 'HE' }[r.w.type]}`, ready(r.p));
+  },
+  /* БРДМ-2, приціл оператора: хрест із розривом, дужка найменшої дальності пуску (500 м), риски поправок і шкала ПКТ */
+  brdm(r) {
+    const R = r.R, k = r.k, w = Math.max(22 * k, Math.min(R * .24, 14 * r.mil)); for (const s of [1, -1]) { r.ln(s * R * .06, 0, s * R * .9, 0); r.ln(0, s * R * .06, 0, s * R * (s > 0 ? .78 : .7)); for (let m = 5; m <= 60; m += 5) { const x = m * r.mil; if (x > R * .86) break; if (x > R * .08) r.ln(s * x, 0, s * x, (m % 10 ? 5 : 10) * k, m % 10 ? 1 : 0); } } r.ln(-w, w * .9, -w, w * 1.2); r.ln(-w, w * 1.2, w, w * 1.2); r.ln(w, w * 1.2, w, w * .9); r.tx('5', w + 12 * k, w * 1.05, 14); r.hold(r.W.mg, -R * .3, -1, 1000, { dim: 1 }); r.tx('ПКТ', -R * .3, -13 * k, 12, 'center', 1); mark(r, cross(4, R * .05 / k), 1.9); dot(r); r.tx(ready(r.p) ? 'ГОТОВ' : 'ЧЕКАЙ', R * .5, -R * .5, 16);
+  },
   /* M113, оптичний приціл TOW: великий простий хрест, краї подвійні */
   m113(r) { const R = r.R, g = R * .012; for (const s of [1, -1]) { r.ln(s * R * .07, 0, s * R * .36, 0); r.ln(0, s * R * .07, 0, s * R * .36); for (const q of [g, -g]) { r.ln(s * R * .36, q, s * R * .97, q); r.ln(q, s * R * .36, q, s * R * .97); } r.ln(s * R * .36, -g, s * R * .36, g); r.ln(-g, s * R * .36, g, s * R * .36); } mark(r, cross(5, R * .06 / r.k), 1.8); dot(r); },
   /* AMX-30B2, приціл M544 системи COTAC: ворітця далекоміра навколо марки, лінійка тисячних, угорі дальність і снаряд. Уночі картинка йде з телекамери DIVT 13, тож сітка стає рамкою екрана */
@@ -86,7 +96,7 @@ const D = {
 };
 /* вночі сітку підсвічує червона лампочка; у тепловізорі вона світла */
 G.reticle = (g, p, o, R, cx, cy, f) => {
-  const md = g.sightOn(), nt = g.w.m.night, lit = md || nt, q = g.pen, C = { ink: md === 2 ? '#f1f1ea' : md === 1 ? '#ff8f62' : nt ? '#ff6e4a' : '#12110e', halo: lit ? 'rgba(0,0,0,.45)' : 'rgba(240,226,196,.55)', da: lit ? .6 : .8, go: '#5fd04a', stop: '#d8432b' }; C.pen = q === null ? C.ink : lit ? (q > 1.15 ? '#8fe07a' : q > .9 ? '#ffd45a' : '#ff3b22') : q > 1.15 ? '#1f7a1a' : q > .9 ? '#b87a00' : '#b8230c'; const r = new Ret(g, p, o, R, cx, cy, f, C); D[p.s.id](r); r.done(); return r;
+  const md = g.sightOn(), nt = g.w.m.night, lit = md || nt, q = g.pen, C = { ink: md === 2 ? '#f1f1ea' : md === 1 ? '#ff8f62' : nt ? '#ff6e4a' : '#12110e', halo: lit ? 'rgba(0,0,0,.45)' : 'rgba(240,226,196,.55)', da: lit ? .6 : .8, go: '#5fd04a', stop: '#d8432b' }; C.pen = q === null ? C.ink : lit ? (q > 1.15 ? '#8fe07a' : q > .9 ? '#ffd45a' : '#ff3b22') : q > 1.15 ? '#1f7a1a' : q > .9 ? '#b87a00' : '#b8230c'; const r = new Ret(g, p, o, R, cx, cy, f, C); D[p.s.look](r); r.done(); return r;
 };
 G.reticle.drop = drop;
 }
