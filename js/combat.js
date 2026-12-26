@@ -1,6 +1,7 @@
 'use strict';
 /* Техніка: фізика гусеничного ходу, башта, зброя, броня, снаряди */
 {
+const FRONT = { m791: { to: ['bmp1', 'bmp2'], near: .9, far: .4 }, br8: { to: ['m2'], near: .65, far: .35 } };
 const Y = V3(0, 1, 0), tq = new THREE.Quaternion(), tv = V3(), tm = new THREE.Matrix4();
 let UID = 1;
 const LK = ['yaw', 'tYaw', 'gPitch', 'sway', 'roll', 'recoil', 'sL', 'sR'];
@@ -9,7 +10,7 @@ class Vehicle {
     const s = this.s = G.SPECS[id]; this.id = UID++; this.g = game; this.team = team; this.name = name; this.m = G.buildModel(id); game.scene.add(this.m.root);
     this.pos = V3(x, game.w.height(x, z), z); this.yaw = yaw; this.v = 0; this.w = 0; this.vL = this.vR = 0; this.lat = 0; this.vy = 0; this.sL = this.sR = 0; this.up = V3(0, 1, 0); this.q = new THREE.Quaternion(); this.sway = 0; this.swayV = 0; this.roll = 0; this.rollV = 0;
     this.tYaw = 0; this.gPitch = 0; this.aim = V3(x, 0, z).addScaledVector(V3(Math.sin(yaw), 0, Math.cos(yaw)), 200); this.aim.y = this.pos.y + 1; this.thr = 0; this.st = 0; this.hp = s.hp; this.alive = true; this.fire = 0; this.recoil = 0;
-    this.mod = { eng: 1, trL: 1, trR: 1, gun: 1, tur: 1, ammo: 1 }; this.rep = 0; this.kills = 0; this.mk = [null, null]; this.md = 0; this.acc = 0; this.lastHit = -99; this.lastHitBy = null; this.spot = -99; this.bloom = 0; this.speedMs = 0;
+    this.smk = 2; this.smAt = -9; this.mod = { eng: 1, trL: 1, trR: 1, gun: 1, tur: 1, ammo: 1 }; this.rep = 0; this.kills = 0; this.mk = [null, null]; this.md = 0; this.acc = 0; this.lastHit = -99; this.lastHitBy = null; this.spot = -99; this.bloom = 0; this.speedMs = 0;
     this.wp = s.weapons.map(w => ({ w, left: w.n, mag: 0, t: 0 })); for (const q of this.wp) { q.mag = Math.min(q.w.mag, q.left); q.left -= q.mag; } this.grp = {}; for (const w of s.weapons) this.grp[w.grp] = { t: 0, cd: 0, loaded: w.grp === 'main' ? null : undefined }; this.wp.forEach((q, i) => { if (q.w.grp === 'main') { if (this.grp.main.loaded === null) this.grp.main.loaded = i; else { q.left += q.mag; q.mag = 0; } } }); this.sel = 0; this.mgi = s.weapons.findIndex(w => w.grp === 'mg'); this.missile = null; this.dust = 0; this.r = s.W / 2; this.cz = [s.L / 2 - this.r, 0, -(s.L / 2 - this.r)]; this.rad = Math.hypot(s.L, s.W) / 2 + .4; this.settle(); this.sync();
   }
   get tw() { return this.wp[this.sel]; }
@@ -93,7 +94,9 @@ class Vehicle {
   trail(dt) { const F = this.g.fx, a = Math.abs(this.v), p = this.pos; this.md += a * dt + Math.abs(this.w) * dt; if (this.md > .85) { this.md = 0; if (!F.far(p, 220) && !(this.g.w.onRoad(p.x, p.z) && Math.random() < .7)) { const X = this.m.d.trk.x, W = this.m.d.trk.w, c = Math.cos(this.yaw), s = Math.sin(this.yaw), z = -this.s.L * .3; F.mark(this, 0, p.x + c * X + s * z, p.z - s * X + c * z, this.yaw, W); F.mark(this, 1, p.x - c * X + s * z, p.z + s * X + c * z, this.yaw, W); } else this.mk[0] = this.mk[1] = null; }
     this.dust += dt * (a * .85 + Math.abs(this.w) * 3) * F.den * (this.g.w.onRoad(p.x, p.z) ? .3 : 1) * (F.far(p, 300) ? .35 : 1); while (this.dust > 1) { this.dust--; if (F.far(p, 700)) continue; const k = Math.random() < .5 ? 1 : -1, X = this.m.d.trk.x * k + rnd(-.3, .3), z = -this.s.L * rnd(.2, .5) * Math.sign(this.v || 1), c = Math.cos(this.yaw), s = Math.sin(this.yaw), q = this.m.d.dust; F.emit(p.x + c * X + s * z, p.y + .25, p.z - s * X + c * z, -s * this.v * .12 + rnd(-.6, .6), rnd(.3, 1.4), -c * this.v * .12 + rnd(-.6, .6), rnd(1.6, 3.6), .45 * q, rnd(1.6, 3.4) * q * (.5 + a / 18), .74, .56, .35, .3 * Math.min(1, .25 + a / 9), { drag: 1.3 }); }
     this.ex = (this.ex || 0) - dt * (1 + Math.abs(this.thr) * 2.5); if (this.ex < 0 && !F.far(p, 160)) { this.ex = .3; const T = this.s.engine === 'turbine'; for (const e of this.m.d.exh) { const w = tv.set(...e).applyQuaternion(this.q).add(p); F.emit(w.x, w.y, w.z, rnd(-.3, .3) - this.zf.x * (T ? 2 : .4), rnd(.6, 1.4), rnd(-.3, .3) - this.zf.z * (T ? 2 : .4), rnd(.6, 1.4), .15, .9, T ? .6 : .16, T ? .54 : .15, T ? .45 : .14, (T ? .07 : .22) * (.4 + Math.abs(this.thr)), { drag: 1.5 }); } } }
-  resupply(dt, k = 1) { let any = false; if (this.hp < this.s.hp) { this.hp = Math.min(this.s.hp, this.hp + this.s.hp * .06 * dt * k); any = true; } for (const m in this.mod) if (this.mod[m] < 1) { this.fix(m, dt / 4); any = true; } this.fire = 0; this.am = (this.am || 0) + dt * k; if (this.am > .6) { this.am = 0; for (const q of this.wp) { const max = q.w.n - q.mag; if (q.left < max) { q.left = Math.min(max, q.left + Math.max(1, Math.ceil(q.w.n * .06))); any = true; } } } else any = any || this.wp.some(q => q.left < q.w.n - q.mag); return any; }
+  /* два заряди диму, між пострілами 3 с */
+  smokeReady() { return this.alive && this.smk > 0 && this.g.time - this.smAt >= 3; }
+  resupply(dt, k = 1) { let any = false; if (this.smk < 2) { any = true; this.smR = (this.smR || 0) + dt * k; if (this.smR > 5) { this.smR = 0; this.smk++; } } if (this.hp < this.s.hp) { this.hp = Math.min(this.s.hp, this.hp + this.s.hp * .06 * dt * k); any = true; } for (const m in this.mod) if (this.mod[m] < 1) { this.fix(m, dt / 4); any = true; } this.fire = 0; this.am = (this.am || 0) + dt * k; if (this.am > .6) { this.am = 0; for (const q of this.wp) { const max = q.w.n - q.mag; if (q.left < max) { q.left = Math.min(max, q.left + Math.max(1, Math.ceil(q.w.n * .06))); any = true; } } } else any = any || this.wp.some(q => q.left < q.w.n - q.mag); return any; }
   dispose() { this.m.dispose(); }
 }
 const box = (o, d, x0, x1, y0, y1, z0, z1, max) => { let a = 0, b = max; for (const [p, v, l, h] of [[o.x, d.x, x0, x1], [o.y, d.y, y0, y1], [o.z, d.z, z0, z1]]) { if (Math.abs(v) < 1e-9) { if (p < l || p > h) return null; continue; } let u = (l - p) / v, w = (h - p) / v; if (u > w) { const t = u; u = w; w = t; } a = Math.max(a, u); b = Math.min(b, w); if (a > b) return null; } return a > 0 ? a : null; };
@@ -118,12 +121,12 @@ class Shots {
   unblend() { for (const s of this.L) if (s.mx) { s.p.copy(s.pt); s.mx = false; } }
   cast(p, d, max, by, rc, lag) { let h = this.g.w.ray(p, d, max), t = h ? h.t : max; for (const v of this.g.vs) { if (v === by && rc !== 1) continue; let P = p; if (lag && v.hist) { const h = v.hist[Math.max(0, v.hist.length - 1 - Math.round(lag * 60))]; if (h) P = V3(p.x + v.pos.x - h[0], p.y + v.pos.y - h[1], p.z + v.pos.z - h[2]); } const q = v.ray(P, d, t); if (q && q.t < t) { t = q.t; h = q; } } return h; }
   draw() { let n = 0, k = 0; const q = new THREE.Quaternion(), m = new THREE.Matrix4(), z = V3(0, 0, 1), c = new THREE.Color(), d = V3(), cam = this.g.camPos || V3(); for (const s of this.L) { d.copy(s.v).normalize(); q.setFromUnitVectors(z, d); if (s.w.type === 'ATGM') { if (k < 24) this.mm.setMatrixAt(k++, m.compose(s.p, q, V3(1, 1, 1))); continue; } if (n >= 220) break; if (s.w.type === 'MG' && s.w.v && (s.tr === undefined ? (s.tr = Math.random() < .4) : s.tr) === false) continue; const L = Math.min(s.dist, s.w.grp === 'main' ? 14 : s.w.grp === 'auto' ? 9 : 6), D = s.p.distanceTo(cam), w = Math.max(s.w.grp === 'main' ? 1.8 : s.w.grp === 'auto' ? 1.1 : .5, D * (s.w.grp === 'mg' ? .008 : .02)); this.im.setMatrixAt(n, m.compose(d.clone().multiplyScalar(-L / 2).add(s.p), q, V3(w, w, Math.max(.1, L)))); const T = s.by.team ? [3.2, 6, 2.4] : [7, 3, 1.2]; this.im.setColorAt(n++, c.setRGB(...T)); } this.im.count = n; this.mm.count = k; this.im.instanceMatrix.needsUpdate = true; this.mm.instanceMatrix.needsUpdate = true; if (this.im.instanceColor) this.im.instanceColor.needsUpdate = true; }
-  /* 25-мм бронебійні «Бредлі» проти БМП спереду (у межах 60° від курсу корпусу): шанс пробиття залежить лише від відстані.
-     90% до 350 м, далі спадає до 40% на 500 м. null — діє звичайний розрахунок броні. */
+  /* бронебійні «Бредлі» й БМП-2 одна проти одної спереду (у межах 60° від курсу корпусу): шанс пробиття залежить лише від відстані.
+     До 350 м він сталий, далі рівномірно спадає до значення на 500 м. null — діє звичайний розрахунок броні. */
   front(w, v, d, dist) {
-    if (w.id !== 'm791' || v.s.id !== 'bmp1' && v.s.id !== 'bmp2') return null;
+    const r = FRONT[w.id]; if (!r || !r.to.includes(v.s.id)) return null;
     const f = v.fwd(), c = -(d.x * f.x + d.z * f.z) / (Math.hypot(d.x, d.z) * Math.hypot(f.x, f.z) || 1); if (c < .5) return null;
-    return dist <= 350 ? .9 : dist <= 500 ? .9 - (dist - 350) / 300 : .4 * Math.exp((500 - dist) / 350);
+    return dist <= 350 ? r.near : dist <= 500 ? lerp(r.near, r.far, (dist - 350) / 150) : r.far * Math.exp((500 - dist) / 350);
   }
   /* пробиття / рикошет / непробиття */
   impact(s, d, h) {
