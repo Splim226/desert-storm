@@ -1,5 +1,5 @@
 'use strict';
-/* Чотири карти. Кожна центрально симетрична: (x,z) -> (-x,-z), бази в усіх на тих самих місцях. */
+/* Перші чотири карти, ще три — у maps2.js. Кожна центрально симетрична: (x,z) -> (-x,-z), бази в усіх на тих самих місцях. */
 {
 const S2 = [1, -1], P = G.World.prototype, rot = r => ({ ...r, p: r.p.map(q => [-q[0], -q[1]]) });
 const MAIN = L => ({ w: 4.6, asphalt: 1, p: [[-40, 700], [-40, 600], ...L, [0, 0], ...L.slice().reverse().map(q => [-q[0], -q[1]]), [40, -600], [40, -700]] });
@@ -43,7 +43,7 @@ G.MAPS = [
     sun: [-.42, .6, .5], sunC: 0xa9c0f0, sunI: .62, hemi: [0x5f79a8, 0x3a3428, .42], fog: 0x0d131f, fogD: .0016, sky: { hz: [.012, .018, .03], mid: [.006, .011, .024], top: [.002, .004, .012], cloud: [.02, .026, .04], glow: [.35, .42, .6] }, lit: .12, inside: .42, rockC: 0xa08a68, palms: [[330, 250, 60, 40, 10]], bush: 900,
     objects: w => w.mapNight() }
 ];
-G.MAPS.forEach(m => { m.points = m.points.map(([id, x, z, name]) => ({ id, x, z, name })); m.hills = m.hills.concat(m.hills.map(h => [-h[0], -h[1], h[2], h[3]])); m.flats = m.flats.concat(m.flats.map(f => [-f[0], -f[1], f[2]])); if (m.wells) m.wells = m.wells.concat(m.wells.map(q => [-q[0], -q[1]])); });
+G.prepMap = m => { m.points = m.points.map(([id, x, z, name]) => ({ id, x, z, name })); m.hills = m.hills.concat(m.hills.map(h => [-h[0], -h[1], h[2], h[3]])); m.flats = m.flats.concat(m.flats.map(f => [-f[0], -f[1], f[2]])); if (m.wells) m.wells = m.wells.concat(m.wells.map(q => [-q[0], -q[1]])); return m; }; G.MAPS.forEach(G.prepMap);
 
 /* ---------- споруди ---------- */
 /* верстат-качалка: станина нерухома, балансир гойдається */

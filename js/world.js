@@ -1,13 +1,13 @@
 'use strict';
 /* Карта: рельєф, дороги, села, укріплення, колізії. Повна центральна симетрія (x,z) -> (-x,-z), тож жодна сторона не має переваги. */
 {
-const SEG = 280, SIZE = 1680, CELL = SIZE / SEG, HALF = SIZE / 2, LIM = 715;
+const SEG = 280, SIZE = 1680, CELL = SIZE / SEG, HALF = SIZE / 2, LIM = 715, BANK = 2.2;
 const BASES = [{ x: -40, z: 600 }, { x: 40, z: -600 }];
 
 class World {
-  constructor(root, map) { this.root = root; this.m = map; this.scene = new THREE.Group(); root.add(this.scene); this.LIM = LIM; this.points = map.points.map(p => ({ ...p })); this.bases = BASES; this.HILLS = map.hills; this.ROADS = map.roads.map(r => ({ ...r })); this.cols = []; this.grid = new Map(); this.stamp = 0; this.supplies = []; this.R = rng(1991); }
+  constructor(root, map) { this.root = root; this.m = map; this.scene = new THREE.Group(); root.add(this.scene); this.LIM = LIM; this.points = map.points.map(p => ({ ...p })); this.bases = BASES; this.HILLS = map.hills; this.ROADS = map.roads.map(r => ({ ...r })); this.cols = []; this.grid = new Map(); this.stamp = 0; this.supplies = []; this.wy = -99; this.R = rng(1991); }
   *build() {
-    yield 'Рельєф пустелі'; this.makeRoads(); this.makeHeights();
+    yield 'Рельєф пустелі'; this.makeRiver(); this.makeRoads(); this.makeHeights();
     yield 'Ґрунт і дороги'; this.makeGround(); this.makeRoadMesh();
     yield 'Небо та світло'; this.makeSky();
     yield 'Села та укріплення'; this.makeObjects();
@@ -24,7 +24,7 @@ class World {
     };
     let h = (f(x, z) + f(-x, -z)) * .5;
     for (const [mx, mz, r, H] of this.HILLS) { const d = Math.hypot(x - mx, z - mz) * (1 + .22 * vnoise((x - mx) * Math.sign(mz || 1) * .045 + 3, (z - mz) * Math.sign(mz || 1) * .045)); if (d < r * 1.3) h += H * (smooth(r * 1.1, r * .52, d) * .82 + .18 * smooth(r * .5, 0, d)); }
-    const e = Math.max(Math.abs(x), Math.abs(z)); h += smooth(730, 830, e) * 34; return h;
+    if (this.m.extra) h += this.m.extra(x, z); const e = Math.max(Math.abs(x), Math.abs(z)), M = this.m.rim; h += M ? smooth(M[0], M[1], e) * M[2] * (.75 + .9 * (vnoise(Math.abs(x + z) * .011, Math.abs(x - z) * .011) * .5 + .25)) : smooth(730, 830, e) * 34; return h;
   }
   makeRoads() {
     for (const r of this.ROADS) {
@@ -40,17 +40,29 @@ class World {
       const K = Math.ceil((r.w + 20) / CELL); for (let j = cj - K; j <= cj + K; j++)for (let i = ci - K; i <= ci + K; i++) { if (i < 0 || j < 0 || i >= n || j >= n) continue; const d = Math.max(0, Math.hypot(i * CELL - HALF - p.x, j * CELL - HALF - p.z) - r.w); const k = j * n + i; if (d < D[k]) D[k] = d; const w = 1 / (1 + d * d * d * .2) ** 2; A[k] += p.y * w; W[k] += w; }
     }
     const flats = [...this.points.map(p => ({ ...p, r: p.id === 'B' ? 85 : 62 })), ...BASES.map(b => ({ ...b, r: 72 })), ...this.m.flats.map(f => ({ x: f[0], z: f[1], r: f[2] }))]; for (const f of flats) { let s = 0; for (let i = 0; i < 24; i++)s += this.raw(f.x + Math.cos(i) * f.r * .5, f.z + Math.sin(i) * f.r * .5); f.h = s / 24; }
+    /* місто стоїть на рівній площі, долина — на рівні берега */ const lv = this.m.level, rv = this.river, fk = lv || rv ? 0 : .06; if (lv) flats.slice(0, 3).forEach(f => f.h = lv.y); if (rv) flats.forEach(f => { if (this.rd(f.x, f.z) < 190) f.h = rv.y + BANK; });
     this.flats = flats;
     for (let j = 0; j < n; j++)for (let i = 0; i < n; i++) {
       const x = i * CELL - HALF, z = j * CELL - HALF, k = j * n + i; let h = this.raw(x, z);
       if (D[k] < 20) h = lerp(A[k] / W[k], h, smooth(6, 20, D[k]));
-      for (const f of flats) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r * 1.6) h = lerp(f.h + (h - f.h) * .06, h, smooth(f.r, f.r * 1.6, d)); }
+      if (lv) { const d = Math.max(Math.abs(x) - lv.hx, Math.abs(z) - lv.hz, 0); if (d < lv.e) h = lerp(lv.y, h, smooth(0, lv.e, d)); }
+      for (const f of flats) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r * 1.6) h = lerp(f.h + (h - f.h) * fk, h, smooth(f.r, f.r * 1.6, d)); }
       /* земляні вали навколо блокпостів і баз */
-      for (const f of [flats[0], flats[2], flats[3], flats[4]]) { const d = Math.hypot(x - f.x, z - f.z), R = f.r * .98, a = Math.atan2(z - f.z, x - f.x); if (Math.abs(d - R) < 9 && Math.cos(a * 4 + (f.z > 0 ? 0 : Math.PI * 4)) > -.1 && D[k] > 9) h += 2.7 * (1 - Math.abs(d - R) / 9); }
+      for (const f of lv ? [flats[3], flats[4]] : [flats[0], flats[2], flats[3], flats[4]]) { const d = Math.hypot(x - f.x, z - f.z), R = f.r * .98, a = Math.atan2(z - f.z, x - f.x); if (Math.abs(d - R) < 9 && Math.cos(a * 4 + (f.z > 0 ? 0 : Math.PI * 4)) > -.1 && D[k] > 9) h += 2.7 * (1 - Math.abs(d - R) / 9); }
+      /* русло ріки */ if (rv) { const d = this.RD[k], w = this.RW[k], lo = rv.y + BANK; if (h < lo) h = lo - (lo - h) * .2; h = lerp(rv.y + BANK, h, smooth(w + 14, w + 100, d)); h = lerp(rv.y - 2.6, h, smooth(w - 5, w + 6, d)); }
       H[k] = h;
     } this.D = D;
   }
-  height(x, z) {
+  /* ріка: відстань до осі русла у вузлах сітки; мости — рівні настили понад водою */
+  makeRiver() {
+    const v = this.river = this.m.river, n = SEG + 1; if (!v) return; this.wy = v.y; const c = new THREE.CatmullRomCurve3(v.p.map(p => V3(p[0], 0, p[1])), false, 'centripetal'); v.pts = c.getSpacedPoints(Math.round(c.getLength() / 3)); v.pts.forEach(p => p.w = v.w(p.x)); const D = this.RD = new Float32Array(n * n).fill(999), W = this.RW = new Float32Array(n * n).fill(12), K = 34;
+    for (const p of v.pts) { const ci = Math.round((p.x + HALF) / CELL), cj = Math.round((p.z + HALF) / CELL); for (let j = Math.max(0, cj - K); j <= Math.min(SEG, cj + K); j++)for (let i = Math.max(0, ci - K); i <= Math.min(SEG, ci + K); i++) { const d = Math.hypot(i * CELL - HALF - p.x, j * CELL - HALF - p.z), k = j * n + i; if (d < D[k]) { D[k] = d; W[k] = p.w; } } }
+    this.bridges = this.m.bridges.map(b => ({ ...b, y: v.y + BANK + .1 }));
+  }
+  rd(x, z) { if (!this.RD) return 999; const n = SEG + 1, u = clamp((x + HALF) / CELL, 0, SEG - .001), v = clamp((z + HALF) / CELL, 0, SEG - .001), i = u | 0, j = v | 0, D = this.RD, k = j * n + i; return lerp(lerp(D[k], D[k + 1], u - i), lerp(D[k + n], D[k + n + 1], u - i), v - j); }
+  wet(x, z) { return this.wy > -90 && this.height(x, z) < this.wy; }
+  height(x, z) { const h = this.land(x, z); if (this.bridges) for (const b of this.bridges) if (Math.abs(x - b.x) < b.w + .9 && Math.abs(z - b.z) < b.l) return Math.max(h, b.y); return h; }
+  land(x, z) {
     let u = (x + HALF) / CELL, v = (z + HALF) / CELL; u = clamp(u, 0, SEG - .001); v = clamp(v, 0, SEG - .001); const i = u | 0, j = v | 0, n = SEG + 1; u -= i; v -= j;
     const H = this.H, k = j * n + i, b = H[k + 1], c = H[k + n]; if (u + v < 1) { const a = H[k]; return a + u * (b - a) + v * (c - a); } const d = H[k + n + 1]; return d + (1 - u) * (c - d) + (1 - v) * (b - d);
   }
@@ -64,7 +76,8 @@ class World {
       const f = fbm(x * .012, z * .012, 4), g = fbm(x * .07 + 40, z * .07, 3), rock = smooth(.36, .62, sl + g * .16), grav = smooth(.02, .3, fbm(x * .006 + 70, z * .006, 3)) * (.6 + g);
       let c = [pb[0] + f * 26 + g * 9, pb[1] + f * 25 + g * 9, pb[2] + f * 22 + g * 9]; const mix = (q, t) => { c = c.map((w, i) => lerp(w, q[i], clamp(t, 0, 1))); };
       mix(pal.grav, grav * .7); mix([pal.rock[0] + g * 50, pal.rock[1] + g * 42, pal.rock[2] + g * 32], rock); if (pal.oil) { mix([44, 36, 29], smooth(.12, .34, fbm(x * .009 + 13, z * .009, 4)) * .8); for (const q of this.m.wells) mix([26, 21, 18], .9 * smooth(46, 8, Math.hypot(x - q[0], z - q[1]) * (1 + g * .5))); }
-      for (const s of this.flats) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.r * 1.2) mix(pal.flat, .45 * smooth(s.r * 1.2, s.r * .6, d) * (.8 + g)); } return c;
+      for (const s of this.flats) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.r * 1.2) mix(pal.flat, .45 * smooth(s.r * 1.2, s.r * .6, d) * (.8 + g)); }
+      if (pal.green) { const d = this.rd(x, z), h = this.land(x, z) - this.wy; mix(pal.green, smooth(150, 30, d + f * 70) * (.62 + g * .7) * (1 - rock)); if (d < 30) mix([92, 76, 52], smooth(1.6, .3, h)); } if (this.m.level) { const q = this.m.level; mix(pal.town, smooth(40, 0, Math.max(Math.abs(x) - q.hx, Math.abs(z) - q.hz)) * (.7 + g)); } return c;
     });
     this.macro = macro;
     const map = new THREE.CanvasTexture(macro); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.flipY = false;
@@ -115,8 +128,8 @@ class World {
   }
   /* ---- колізії ---- */
   addCol(c) { this.cols.push(c); const r = c.r || Math.hypot(c.hx, c.hz); for (let i = Math.floor((c.x - r) / 24); i <= Math.floor((c.x + r) / 24); i++)for (let j = Math.floor((c.z - r) / 24); j <= Math.floor((c.z + r) / 24); j++) { const k = i * 4096 + j; let a = this.grid.get(k); if (!a) this.grid.set(k, a = []); a.push(c); } return c; }
-  boxCol(x, z, hx, hz, yaw, h, lo = 0) { const y = this.height(x, z); return this.addCol({ x, z, hx, hz, c: Math.cos(yaw), s: Math.sin(yaw), y0: y - 3, y1: y + h, lo }); }
-  cylCol(x, z, r, h) { const y = this.height(x, z); return this.addCol({ x, z, r, h, low: h < .85 && r < 1.3, y0: y - 3, y1: y + h }); }
+  boxCol(x, z, hx, hz, yaw, h, lo = 0) { if (this.noCol) return null; const y = this.height(x, z) - (this.sink || 0); return this.addCol({ x, z, hx, hz, c: Math.cos(yaw), s: Math.sin(yaw), y0: y - 3, y1: y + h, lo }); }
+  cylCol(x, z, r, h) { const y = this.height(x, z) - (this.sink || 0); return this.addCol({ x, z, r, h, low: h < .85 && r < 1.3, y0: y - 3, y1: y + h }); }
   near(x, z, r, fn) { const st = ++this.stamp; for (let i = Math.floor((x - r) / 24); i <= Math.floor((x + r) / 24); i++)for (let j = Math.floor((z - r) / 24); j <= Math.floor((z + r) / 24); j++) { const a = this.grid.get(i * 4096 + j); if (a) for (const c of a) if (c.st !== st) { c.st = st; fn(c); } } }
   /* виштовхування кола з перешкод: повертає сумарний вектор */
   push(x, z, r, out) {
@@ -130,7 +143,7 @@ class World {
   ray(o, d, max, noTerrain) {
     let best = max, n = null, kind = null; const st = ++this.stamp, L = Math.hypot(d.x, d.z);
     const test = c => {
-      if (c.st === st) return; c.st = st; const ox = o.x - c.x, oz = o.z - c.z; if (c.r) {
+      if (c.st === st || c.water) return; c.st = st; const ox = o.x - c.x, oz = o.z - c.z; if (c.r) {
         const a = d.x * d.x + d.z * d.z, b = ox * d.x + oz * d.z, q = ox * ox + oz * oz - c.r * c.r, D = b * b - a * q; if (D < 0 || a < 1e-9) return; const t = (-b - Math.sqrt(D)) / a; if (t > 0 && t < best) { const y = o.y + d.y * t; if (y > c.y0 && y < c.y1) { best = t; n = V3((ox + d.x * t) / c.r, 0, (oz + d.z * t) / c.r); kind = 'wall'; return; } }
         if (d.y < 0) { const t = (c.y1 - o.y) / d.y; if (t > 0 && t < best && Math.hypot(ox + d.x * t, oz + d.z * t) < c.r) { best = t; n = V3(0, 1, 0); kind = 'wall'; } } return;
       }
@@ -139,7 +152,7 @@ class World {
       if (ax < 0) return; best = t0; n = ax === 1 ? V3(0, sg, 0) : ax === 0 ? V3(sg * c.c, 0, -sg * c.s) : V3(sg * c.s, 0, sg * c.c); kind = 'wall';
     };
     const cells = q => { const a = this.grid.get(q); if (a) a.forEach(test); }; if (L > .01) { const step = 12 / L; for (let t = 0; t < max + step; t += step) { if (t - step * 3 > best) break; const i = Math.floor((o.x + d.x * t) / 24), j = Math.floor((o.z + d.z * t) / 24); cells(i * 4096 + j); const fx = (o.x + d.x * t) / 24 - i, fz = (o.z + d.z * t) / 24 - j; if (fx < .5) cells((i - 1) * 4096 + j); else cells((i + 1) * 4096 + j); if (fz < .5) cells(i * 4096 + j - 1); else cells(i * 4096 + j + 1); } } else cells(Math.floor(o.x / 24) * 4096 + Math.floor(o.z / 24));
-    if (!noTerrain) { const st = 4; let p = 0; for (let t = Math.min(st, best); ; t = Math.min(t + st, best)) { if (o.y + d.y * t < this.height(o.x + d.x * t, o.z + d.z * t)) { let a = p, b = t; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (o.y + d.y * m < this.height(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; } best = b; n = this.normal(o.x + d.x * b, o.z + d.z * b); kind = 'ground'; break; } p = t; if (t >= best) break; } }
+    if (!noTerrain) { const st = 4, wy = this.wy, gh = (x, z) => Math.max(wy, this.height(x, z)); let p = 0; for (let t = Math.min(st, best); ; t = Math.min(t + st, best)) { if (o.y + d.y * t < gh(o.x + d.x * t, o.z + d.z * t)) { let a = p, b = t; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (o.y + d.y * m < gh(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; } best = b; n = this.normal(o.x + d.x * b, o.z + d.z * b); kind = 'ground'; break; } p = t; if (t >= best) break; } }
     return kind ? { t: best, n, kind } : null;
   }
   los(a, b) { const d = V3().subVectors(b, a), l = d.length(); d.divideScalar(l || 1); return !this.ray(a, d, l - .5); }

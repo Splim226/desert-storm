@@ -11,7 +11,7 @@ P.mats = function () {
   const M = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, ...o });
   return P._m = { plaster: M({ map: pl, normalMap: bump }), concrete: M({ map: pl, normalMap: bump, roughness: .86 }), bag: M({ map: bag }), metal: M({ roughness: .55, metalness: .45 }), wood: M({ map: pl }), cloth: M({ side: THREE.DoubleSide, map: pl }) };
 };
-P.pt = function (x, z, yaw) { this.b.at(x, this.height(x, z), z, yaw); this.bk = Math.floor((x + 900) / 300) + '_' + Math.floor((z + 900) / 300); return this.b; };
+P.pt = function (x, z, yaw) { this.b.at(x, this.height(x, z) - (this.sink || 0), z, yaw); this.bk = Math.floor((x + 900) / 300) + '_' + Math.floor((z + 900) / 300); return this.b; };
 P.mat = function (m, c) { this.b.to(m + '|' + this.bk, c); return this.b; };
 
 const WALLS = [0xe2c79a, 0xd8b98a, 0xeadab8, 0xcfae82, 0xdcc6a4, 0xc9b89c];
@@ -102,10 +102,11 @@ P.camps = function () {
 };
 P.makeObjects = function () {
   this.b = new MB(.25); this.m.objects(this);
-  for (const b of this.points) this.supplies.push({ x: b.x + (b.id === 'B' ? 0 : b.id === 'A' ? 14 : -14), z: b.z + (b.id === 'B' ? 0 : b.id === 'A' ? -4 : 4), r: 16, point: b.id }); this.bases.forEach((b, i) => this.supplies.push({ x: b.x, z: b.z, r: 46, side: i }));
+  for (const b of this.points) this.supplies.push({ x: b.x + (b.id === 'B' ? 0 : b.id === 'A' ? 14 : -14), z: b.z + (b.id === 'B' ? 0 : b.id === 'A' ? -4 : 4), r: this.river && b.id === 'B' ? 30 : 16, point: b.id }); this.bases.forEach((b, i) => this.supplies.push({ x: b.x, z: b.z, r: 46, side: i }));
   const mats = this.mats(); for (const k in this.b.p) { const g = this.b.build(k), m = new THREE.Mesh(g, mats[k.split('|')[0]]); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; this.scene.add(m); } this.b = null;
 };
 
+P.town = function (x, z) { const q = this.m.level; return !!q && Math.abs(x) < q.hx + 12 && Math.abs(z) < q.hz + 12; };
 P.free = function (x, z, r) { let f = true; this.near(x, z, r, c => { if (Math.hypot(x - c.x, z - c.z) < r + (c.r || Math.hypot(c.hx, c.hz))) f = false; }); return f; };
 P.makeScatter = function () {
   const R = this.R, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
@@ -114,7 +115,7 @@ P.makeScatter = function () {
   const rm = new THREE.MeshStandardMaterial({ color: this.m.rockC, roughness: .95, map: this.mats().plaster.map, normalMap: this.mats().plaster.normalMap }), big = [[], [], []], small = [];
   const put = (x, z, s) => { for (const k of S2) big[(s * 7 | 0) % 3].push({ x: x * k, y: this.height(x * k, z * k) - s * .12, z: z * k, s, sy: s * (.7 + (s % 1) * .5), ry: s * 40 + (k > 0 ? 0 : Math.PI), c: [0xffffff, 0xe8d6c0, 0xd6bfa4][(s * 13 | 0) % 3] }); if (s > .75) for (const k of S2) this.cylCol(x * k, z * k, s * .82, s * .55); };
   for (const [mx, mz, r] of this.HILLS.slice(0, this.HILLS.length / 2)) for (let i = 0; i < 20; i++) { const a = R() * TAU, d = r * (.7 + R() * .6), x = mx + Math.cos(a) * d, z = mz + Math.sin(a) * d; if (this.dRoad(x, z) > 9 && this.free(x, z, 3)) put(x, z, .5 + R() ** 2 * 3); }
-  for (let i = 0; i < 240; i++) { const x = (R() - .5) * 1500, z = R() * 740; if (this.dRoad(x, z) > 8 && this.free(x, z, 4) && !this.flats.some(f => Math.hypot(f.x - x, f.z - z) < f.r * .8)) put(x, z, .35 + R() ** 3 * 2.4); }
+  for (let i = 0; i < 240; i++) { const x = (R() - .5) * 1500, z = R() * 740; if (!this.town(x, z) && this.dRoad(x, z) > 8 && this.free(x, z, 4) && !this.flats.some(f => Math.hypot(f.x - x, f.z - z) < f.r * .8)) put(x, z, .35 + R() ** 3 * 2.4); }
   big.forEach((l, i) => l.length && inst(rock(i + 1), rm, l));
   for (let i = 0; i < 2600; i++) { const x = (R() - .5) * 1500, z = (R() - .5) * 1500; if (fbm(x * .008 + 30, z * .008, 2) < -.05) continue; small.push({ x, y: this.height(x, z), z, s: .06 + R() * .2, ry: R() * 6, rx: R() * 3, c: 0xddc7a8 }); } { const g = new THREE.IcosahedronGeometry(1, 0); inst(g, rm, small, false); }
   /* пальми */
@@ -126,7 +127,8 @@ P.makeScatter = function () {
   const vm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), lm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide }); if (palms.length) { inst(b.build('t'), vm, palms); inst(b.build('l'), lm, palms); }
   /* верблюжа колючка */
   const s = new MB(1); s.to('s', 0x8f8a5a); for (let i = 0; i < 26; i++) { const a = i * 2.4, t = .35 + (i % 5) * .22, l = .55 + (i % 4) * .14, w = .05, d = [Math.cos(a) * Math.cos(t) * l, Math.sin(t) * l, Math.sin(a) * Math.cos(t) * l], n = [-Math.sin(a) * w, 0, Math.cos(a) * w]; s.polys([[[n[0], 0, n[2]], [-n[0], 0, -n[2]], [d[0] - n[0], d[1], d[2] - n[2]], [d[0] + n[0], d[1], d[2] + n[2]]]], [0, -1, 0], { jit: .7 }); }
-  const bush = []; for (let i = 0; i < 4200 && bush.length < this.m.bush; i++) { const x = (R() - .5) * 1450, z = (R() - .5) * 1450; if (fbm(x * .011, z * .011 + 60, 2) < .02 || this.dRoad(x, z) < 5) continue; const sc = .6 + R() * 1.1; bush.push({ x, y: this.height(x, z) - .04, z, s: sc, ry: R() * 6, c: [0xffffff, 0xd8c890, 0xb9c08a][R() * 3 | 0] }); } inst(s.build('s'), lm, bush, false);
+  const bush = []; for (let i = 0; i < 4200 && bush.length < this.m.bush; i++) { const x = (R() - .5) * 1450, z = (R() - .5) * 1450; if (fbm(x * .011, z * .011 + 60, 2) < .02 || this.dRoad(x, z) < 5 || this.town(x, z) || this.wet(x, z)) continue; const sc = .6 + R() * 1.1; bush.push({ x, y: this.height(x, z) - .04, z, s: sc, ry: R() * 6, c: [0xffffff, 0xd8c890, 0xb9c08a][R() * 3 | 0] }); } inst(s.build('s'), lm, bush, false);
+  if (this.m.plant) this.m.plant(this);
 };
 P.dRoad = function (x, z) { const i = clamp(Math.round((x + 840) / 6), 0, 280), j = clamp(Math.round((z + 840) / 6), 0, 280); return this.D[j * 281 + i]; };
 
@@ -134,6 +136,7 @@ P.dRoad = function (x, z) { const i = clamp(Math.round((x + 840) / 6), 0, 280), 
 P.makeNav = function () {
   const C = 7, N = Math.floor(1440 / C), c = this.navC = new Float32Array(N * N); this.nN = N; this.nCell = C;
   for (let j = 0; j < N; j++)for (let i = 0; i < N; i++) { const x = (i + .5) * C - 720, z = (j + .5) * C - 720, n = this.normal(x, z), sl = Math.hypot(n.x, n.z) / n.y; let q = 1 + sl * 5; if (sl > .52) q = 0; if (this.onRoad(x, z)) q *= .72; const o = {}; if (this.push(x, z, 2.5, o)) q = 0; else if (this.push(x, z, 4.6, o)) q *= 2.4; if (Math.abs(x) > 700 || Math.abs(z) > 700) q = 0; c[j * N + i] = q; }
+  /* кишені, куди від бази не доїхати (усередині руїн, за горами), не можуть бути ціллю */ const ok = new Uint8Array(N * N), b = this.bases[0], q = [this.openCell(this.cell(b.x, b.z))]; ok[q[0]] = 1; for (let i = 0; i < q.length; i++) { const k = q[i], x = k % N; for (const n of [x ? k - 1 : -1, x < N - 1 ? k + 1 : -1, k - N, k + N]) if (n >= 0 && n < N * N && c[n] && !ok[n]) { ok[n] = 1; q.push(n); } } for (let k = 0; k < N * N; k++) if (!ok[k]) c[k] = 0;
   this.g = new Float32Array(N * N); this.from = new Int32Array(N * N); this.vis = new Int32Array(N * N); this.vid = 0;
 };
 P.cell = function (x, z) { const N = this.nN, i = clamp(Math.floor((x + 720) / this.nCell), 0, N - 1), j = clamp(Math.floor((z + 720) / this.nCell), 0, N - 1); return j * N + i; };
@@ -152,7 +155,7 @@ P.clearLine = function (a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), 
 /* ---- прапори та межі зон ---- */
 P.makeMarkers = function () {
   this.flags = [...this.points, ...this.bases].map((p, i) => { const bs = i > 2 ? Math.sign(p.z) : 0;
-    const y = this.height(p.x, p.z), b = new MB(1); let fx = p.x + (bs ? -bs * 30 : p.id === 'B' ? 13 : 0), fz = p.z + (bs ? -bs * 24 : p.id === 'B' ? -13 : p.id === 'A' ? -14 : 14); const fy = this.height(fx, fz); b.to('m', 0xb9b3a4); b.cyl(.09, .06, 12, 'y', { y: 6, seg: 8 }); b.sph(.14, { y: 12.05, seg: 8 }); b.to('m', 0xa39a86); b.box(1.6, .7, 1.6, { y: .2, ch: .1 });
+    const y = this.height(p.x, p.z), b = new MB(1); let FB = this.m.flagB || [13, -13], fx = p.x + (bs ? -bs * 30 : p.id === 'B' ? FB[0] : 0), fz = p.z + (bs ? -bs * 24 : p.id === 'B' ? FB[1] : p.id === 'A' ? -14 : 14); const fy = this.height(fx, fz); b.to('m', 0xb9b3a4); b.cyl(.09, .06, 12, 'y', { y: 6, seg: 8 }); b.sph(.14, { y: 12.05, seg: 8 }); b.to('m', 0xa39a86); b.box(1.6, .7, 1.6, { y: .2, ch: .1 });
     const pole = new THREE.Mesh(b.build('m'), this.mats().metal); pole.position.set(fx, fy, fz); pole.castShadow = true; this.scene.add(pole); this.cylCol(fx, fz, .8, 1);
     const fg = new THREE.PlaneGeometry(3.6, 2.2, 14, 6); fg.translate(1.8, 0, 0); const fm = new THREE.MeshStandardMaterial({ color: 0xd8d0bc, side: THREE.DoubleSide, roughness: .8 }), flag = new THREE.Mesh(fg, fm); flag.position.set(fx + .08, fy + 10.6, fz); flag.castShadow = true; this.scene.add(flag);
     const R = 40, n = 120, V = [], I = [], U = []; for (let i = 0; i <= n; i++) { const a = i / n * TAU; for (const r of [R - .5, R + .5]) { const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; V.push(x, this.height(x, z) + .14, z); U.push(i, r > R ? 1 : 0); } if (i < n) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
