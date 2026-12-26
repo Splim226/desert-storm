@@ -41,6 +41,8 @@
 - Кулемети й автоматичні гармати зсередини машини складено зі справжніх записів стрільби [Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) (Ben Jaszczak та ін., CC0): для ПКТ — гвинтівка Мосіна під той самий патрон 7,62×54R, робота затвора — із черг АК-47. Записів самих M242, 2А42 чи M240 там немає.
 - Голоси створено синтезатором [Piper](https://github.com/OHF-Voice/piper1-gpl) і оброблено під танковий переговорний пристрій. Англійський голос joe — CC0. Французький upmc (pierre) — [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), дані [upmc-pierre-data](https://github.com/marytts/upmc-pierre-data), змінено; `snd/fr.bin` поширюється за тією ж ліцензією. Арабський kareem навчено на даних [arabicttstrain](https://github.com/AliMokhammad/arabicttstrain), умови використання там не вказано: для комерційного використання замініть `snd/ar.bin`.
 
+Зовнішні моделі за фото: «Абрамс» — `js/abrams.js`, «Бредлі» — `js/bradley.js`, ніс Т-72 — `t72nose` у `js/models.js`.
+
 Зовнішню модель «Бредлі» (`js/bradley.js`) зроблено за фото M2A3; у 1991 році воювали ранніші M2A1/M2A2.
 
 ## Для розробки
