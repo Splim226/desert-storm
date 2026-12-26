@@ -93,7 +93,8 @@ class MB {
   cyl(r0, r1, len, ax = 'y', o = {}) {
     const g = new THREE.CylinderGeometry(r1, r0, len, o.seg || 12, 1, !!o.open); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return this.geo(g, o);
   }
-  lathe(pts, seg, ax = 'y', o) { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return this.geo(g, o); }
+  /* профіль має йти від меншої координати до більшої, інакше поверхня вивернеться всередину */
+  lathe(pts, seg, ax = 'y', o) { if (pts[pts.length - 1][1] < pts[0][1]) pts = pts.slice().reverse(); const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return this.geo(g, o); }
   sph(r, o = {}) { return this.geo(new THREE.SphereGeometry(r, o.seg || 12, o.seg2 || 8), o); }
   tube(pts, r, o = {}) { return this.geo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), false, 'catmullrom', o.ten === undefined ? .2 : o.ten), o.n || pts.length * 4, r, o.seg || 5), o); }
   bolts(n, r, R, o) { for (let i = 0; i < n; i++) { const a = i / n * TAU; this.cyl(r, r, .02, 'y', { ...o, seg: 6, x: o.x + Math.cos(a) * R, z: o.z + Math.sin(a) * R }); } return this; }
